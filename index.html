@@ -55,7 +55,7 @@
     <!-- Supabase UMD Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white min-h-screen flex flex-col justify-between transition-colors duration-300">
+<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white min-h-screen flex flex-col justify-between transition-colors duration-300 overflow-x-hidden">
 
     <!-- Header -->
     <header class="bg-[#141418] dark:bg-[#141418] border-b border-[#26262C] dark:border-[#26262C] py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
@@ -73,10 +73,9 @@
                 </div>
             </div>
             <!-- Quick Navbar Links -->
-            <nav class="flex items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-center border-t lg:border-t-0 border-[#26262C] pt-2.5 lg:pt-0">
+            <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-center border-t lg:border-t-0 border-[#26262C] pt-2.5 lg:pt-0">
                 <a href="#booking-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">الحجز</a>
                 <a href="#slots-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">الأوقات</a>
-                <a href="#booking-form-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">بياناتي</a>
                 <a href="#my-booking-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">حجزي</a>
             </nav>
             <div class="flex items-center gap-4 order-2 lg:order-3">
@@ -360,23 +359,17 @@
         window.toggleCustomDate = toggleCustomDate;
 
         async function cleanupPastBookings() {
-            try {
-                if (!supabaseClient) return;
-                const { data } = await supabaseClient.from('bookings').select('id, booking_date, booking_time, status');
-                if (!data || data.length === 0) return;
-                const toDelete = data.filter(b => b.status !== 'completed' && isSlotPast(b.booking_date, b.booking_time)).map(b => b.id);
-                if (toDelete.length > 0) {
-                    await supabaseClient.from('bookings').delete().in('id', toDelete);
-                }
-            } catch (err) {
-                console.warn('Auto-cleanup skipped:', err);
-            }
+            // Past bookings are kept visible for admin as "انتهى / راح وقته"
+            return;
+        }
+
+        function isSalonClosed() {
+            return settings.shop_status === 'closed' || settings.is_open === false;
         }
 
         // Instant initialization
         async function init() {
             try {
-                await cleanupPastBookings();
                 if (supabaseClient) {
                     const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 3000));
                     
@@ -384,7 +377,7 @@
                         const { data: sData } = await supabaseClient.from('settings').select('*').limit(1).single();
                         if (sData) {
                             settings = sData;
-                            if (sData.is_open === false) {
+                            if (isSalonClosed()) {
                                 const main = document.querySelector('main');
                                 if (main && !document.getElementById('salon-closed-banner')) {
                                     const banner = document.createElement('div');
@@ -527,8 +520,9 @@
             }
 
             slots.forEach(slot => {
+                const salonClosed = isSalonClosed();
                 const isPast = isSlotPast(dateVal, slot);
-                const isUnavailable = isPast || bookedTimes.has(slot) || blockedTimes.has(slot);
+                const isUnavailable = salonClosed || isPast || bookedTimes.has(slot) || blockedTimes.has(slot);
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -540,7 +534,8 @@
 
                 if (isUnavailable) {
                     btn.disabled = true;
-                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(slot)}</span><span class="text-[11px] font-bold">${isPast ? 'منتهي' : 'غير متاح'}</span>`;
+                    const label = salonClosed ? 'الصالون مغلق' : (isPast ? 'منتهي' : 'غير متاح');
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(slot)}</span><span class="text-[11px] font-bold">${label}</span>`;
                 } else {
                     btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(slot)}</span><span class="text-[11px] text-gold font-semibold">متاح</span>`;
                     btn.addEventListener('click', () => selectSlot(slot, btn));
@@ -698,8 +693,14 @@
                 let displayStatus = b.status;
                 if (b.status !== 'completed' && isSlotPast(b.booking_date, b.booking_time)) {
                     displayStatus = 'missed';
-                    await supabaseClient.from('bookings').update({ status: 'missed' }).eq('id', b.id);
                     localStorage.removeItem('omar_my_booking_id');
+                    container.innerHTML = `
+                        <div class="bg-red-950/60 border border-red-500/60 p-4 rounded-xl text-xs space-y-2 text-red-100">
+                            <div class="font-bold text-sm text-red-300">تم إلغاء/حذف الموعد لأن وقته انتهى</div>
+                            <p>كان موعدك يوم <span dir="ltr">${b.booking_date}</span> الساعة <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span>.</p>
+                        </div>
+                    `;
+                    return;
                 }
 
                 const statusMap = {

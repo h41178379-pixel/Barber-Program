@@ -45,7 +45,7 @@
     <!-- Supabase UMD Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white bg-[#F4F4F6] text-[#0B0B0D] min-h-screen flex flex-col justify-between transition-colors duration-300">
+<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white min-h-screen flex flex-col justify-between transition-colors duration-300 overflow-x-hidden">
 
     <!-- Login Modal -->
     <div id="login-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
@@ -416,17 +416,8 @@
         window.setBookingDateFilter = setBookingDateFilter;
 
         async function cleanupPastBookings() {
-            try {
-                if (!supabaseClient) return;
-                const { data } = await supabaseClient.from('bookings').select('id, booking_date, booking_time, status');
-                if (!data || data.length === 0) return;
-                const toDelete = data.filter(b => b.status !== 'completed' && isBookingPast(b.booking_date, b.booking_time)).map(b => b.id);
-                if (toDelete.length > 0) {
-                    await supabaseClient.from('bookings').delete().in('id', toDelete);
-                }
-            } catch (err) {
-                console.warn('Auto-cleanup skipped:', err);
-            }
+            // Keep past bookings visible to admin with red "انتهى / راح وقته" badge
+            return;
         }
 
         async function initAdmin() {
@@ -746,8 +737,9 @@
 
                 const isEmployee = currentUserRole === 'barber';
                 data.forEach(b => {
+                    const isExpired = b.status !== 'completed' && b.status !== 'cancelled' && isBookingPast(b.booking_date, b.booking_time);
                     const tr = document.createElement('tr');
-                    tr.className = 'hover:bg-[#1F1F26]/40 transition';
+                    tr.className = isExpired ? 'bg-red-950/30 hover:bg-red-950/50 transition' : 'hover:bg-[#1F1F26]/40 transition';
 
                     const waPhone = (b.customer_phone || '').replace(/\D/g, '').replace(/^0/, '962');
                     const statusAr = b.status === 'confirmed' ? 'تم تأكيد' : b.status === 'cancelled' ? 'تم إلغاء' : b.status === 'completed' ? 'تم إكمال' : 'تحديث';
@@ -755,21 +747,22 @@
                     const waUrl = `https://wa.me/${waPhone}?text=${waMsg}`;
 
                     let statusBadge = '';
-                    if (b.status === 'confirmed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold whitespace-nowrap">مؤكد</span>';
+                    if (isExpired) statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-700/80 border border-red-400 text-white font-bold whitespace-nowrap">انتهى / راح وقته</span>';
+                    else if (b.status === 'confirmed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold whitespace-nowrap">مؤكد</span>';
                     else if (b.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300 whitespace-nowrap">مكتمل</span>';
                     else if (b.status === 'cancelled') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300 whitespace-nowrap">ملغي</span>';
 
                     if (isEmployee) {
                         tr.innerHTML = `
-                            <td class="p-3.5 font-bold">${b.customer_name}</td>
-                            <td class="p-3.5 font-bold text-gold whitespace-nowrap"><span dir="ltr">${b.booking_date}</span> — <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span></td>
+                            <td class="p-3.5 font-bold">${b.customer_name} ${isExpired ? '<span class="mr-2 px-2 py-0.5 rounded-full text-[10px] bg-red-700/80 text-white">انتهى / راح وقته</span>' : ''}</td>
+                            <td class="p-3.5 font-bold ${isExpired ? 'text-red-300' : 'text-gold'} whitespace-nowrap"><span dir="ltr">${b.booking_date}</span> — <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span></td>
                         `;
                     } else {
                         tr.innerHTML = `
                             <td class="p-3.5 font-bold">${b.customer_name}</td>
                             <td class="p-3.5 font-mono text-gray-400 whitespace-nowrap" dir="ltr">${b.customer_phone}</td>
                             <td class="p-3.5">${barbersMap[b.barber_id] || 'غير معروف'}</td>
-                            <td class="p-3.5 whitespace-nowrap"><span dir="ltr">${b.booking_date}</span> — <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span></td>
+                            <td class="p-3.5 whitespace-nowrap"><span dir="ltr">${b.booking_date}</span> — <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span>${isExpired ? '<div class="text-[10px] text-red-300 mt-0.5">انتهى موعده</div>' : ''}</td>
                             <td class="p-3.5 font-bold text-gold whitespace-nowrap">${b.price} د.أ</td>
                             <td class="p-3.5">${statusBadge}</td>
                             <td class="p-3.5 text-center space-x-1 space-x-reverse whitespace-nowrap">
@@ -786,13 +779,16 @@
                     // Mobile Card
                     if (mobileCards) {
                         const card = document.createElement('div');
-                        card.className = 'bg-[#0B0B0D] border border-[#26262C] rounded-2xl p-4 space-y-2.5 text-xs';
+                        card.className = isExpired
+                            ? 'bg-red-950/40 border border-red-500/60 rounded-2xl p-4 space-y-2.5 text-xs'
+                            : 'bg-[#0B0B0D] border border-[#26262C] rounded-2xl p-4 space-y-2.5 text-xs';
                         if (isEmployee) {
                             card.innerHTML = `
                                 <div class="flex justify-between items-center font-bold text-sm text-white">
                                     <span>${b.customer_name}</span>
+                                    ${isExpired ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-700/80 text-white">انتهى / راح وقته</span>' : ''}
                                 </div>
-                                <div class="text-gold font-bold whitespace-nowrap">
+                                <div class="${isExpired ? 'text-red-300' : 'text-gold'} font-bold whitespace-nowrap">
                                     <span dir="ltr">${b.booking_date}</span> — <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span>
                                 </div>
                             `;
