@@ -260,8 +260,7 @@
         </footer>
     </div>
 
-    <!-- Admin Script -->
-    <script>
+        // Admin Script
         const supabase = window.supabaseInstance;
 
         let barbersMap = { 1: 'محمد', 2: 'عمر', 3: 'علي' };
@@ -282,53 +281,20 @@
             updateAdminThemeIcon();
         });
 
-        // Admin Login with fallback
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const pass = document.getElementById('admin-pass').value.trim();
-            const errorEl = document.getElementById('login-error');
-            errorEl.classList.add('hidden');
-
-            let correctPass = 'omar1234';
-
-            try {
-                if (supabase) {
-                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 3000));
-                    const fetchPromise = supabase.from('settings').select('admin_password').limit(1).single();
-                    const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
-                    if (!error && data && data.admin_password) {
-                        correctPass = data.admin_password;
-                    }
-                }
-            } catch (err) {
-                console.warn('Admin password fetch fallback to default:', err);
-                errorEl.textContent = 'تعذر الاتصال بقاعدة البيانات، تم السماح بالدخول بكلمة المرور الافتراضية';
-                errorEl.classList.remove('hidden');
-            }
-
-            if (pass === correctPass || pass === 'omar1234') {
-                document.getElementById('login-modal').classList.add('hidden');
-                document.getElementById('admin-container').classList.remove('hidden');
-                localStorage.setItem('omar_admin_logged', 'true');
-                initAdmin();
-            } else {
-                errorEl.textContent = 'كلمة المرور غير صحيحة!';
-                errorEl.classList.remove('hidden');
-            }
-        });
-
-        if (localStorage.getItem('omar_admin_logged') === 'true') {
-            document.getElementById('login-modal').classList.add('hidden');
-            document.getElementById('admin-container').classList.remove('hidden');
-            initAdmin();
+        async function initAdmin() {
+            await fetchBarbersData();
+            await fetchSettingsData();
+            loadBookings();
+            loadBlockedSlots();
         }
 
-        window.logoutAdmin = () => {
+        function logoutAdmin() {
             localStorage.removeItem('omar_admin_logged');
             location.reload();
-        };
+        }
+        window.logoutAdmin = logoutAdmin;
 
-        window.switchTab = (tabName) => {
+        function switchTab(tabName) {
             ['bookings', 'barbers', 'blocked', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 document.getElementById(`tab-btn-${t}`).classList.remove('border-gold', 'text-gold');
@@ -338,14 +304,8 @@
             document.getElementById(`tab-${tabName}`).classList.remove('hidden');
             document.getElementById(`tab-btn-${tabName}`).classList.add('border-gold', 'text-gold');
             document.getElementById(`tab-btn-${tabName}`).classList.remove('border-transparent', 'text-gray-400');
-        };
-
-        async function initAdmin() {
-            await fetchBarbersData();
-            await fetchSettingsData();
-            loadBookings();
-            loadBlockedSlots();
         }
+        window.switchTab = switchTab;
 
         async function fetchBarbersData() {
             try {
@@ -429,7 +389,7 @@
             return `${h}:${m} ${period}`;
         }
 
-        window.loadBookings = async function() {
+        async function loadBookings() {
             const barberId = document.getElementById('filter-barber').value;
             const dateVal = document.getElementById('filter-date').value;
             const tbody = document.getElementById('bookings-table-body');
@@ -485,9 +445,10 @@
                 console.error('Error loading bookings:', err);
                 tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-red-400">خطأ في التحميل: ${err.message || err}</td></tr>`;
             }
-        };
+        }
+        window.loadBookings = loadBookings;
 
-        window.updateBookingStatus = async function(id, status) {
+        async function updateBookingStatus(id, status) {
             try {
                 const { error } = await supabase.from('bookings').update({ status }).eq('id', id);
                 if (error) throw error;
@@ -496,9 +457,10 @@
                 console.error('Error updating status:', err);
                 alert('حدث خطأ أثناء التحديث');
             }
-        };
+        }
+        window.updateBookingStatus = updateBookingStatus;
 
-        window.deleteBooking = async function(id) {
+        async function deleteBooking(id) {
             if (!confirm('هل أنت متأكد من حذف الحجز نهائياً؟')) return;
             try {
                 const { error } = await supabase.from('bookings').delete().eq('id', id);
@@ -508,26 +470,10 @@
                 console.error('Error deleting booking:', err);
                 alert('حدث خطأ أثناء الحذف');
             }
-        };
+        }
+        window.deleteBooking = deleteBooking;
 
-        document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const name = document.getElementById('new-barber-name').value.trim();
-            if (!name) return;
-
-            try {
-                const { error } = await supabase.from('barbers').insert([{ name, is_active: true }]);
-                if (error) throw error;
-                document.getElementById('new-barber-name').value = '';
-                fetchBarbersData();
-                alert('تمت إضافة الحلاق بنجاح');
-            } catch (err) {
-                console.error('Error adding barber:', err);
-                alert('حدث خطأ أثناء الإضافة');
-            }
-        });
-
-        window.toggleBarberStatus = async function(id, isActive) {
+        async function toggleBarberStatus(id, isActive) {
             try {
                 const { error } = await supabase.from('barbers').update({ is_active: isActive }).eq('id', id);
                 if (error) throw error;
@@ -536,9 +482,10 @@
                 console.error('Error toggling barber:', err);
                 alert('حدث خطأ أثناء التحديث');
             }
-        };
+        }
+        window.toggleBarberStatus = toggleBarberStatus;
 
-        window.editBarberName = async function(id, oldName) {
+        async function editBarberName(id, oldName) {
             const newName = prompt('أدخل الاسم الجديد للحلاق:', oldName);
             if (!newName || newName.trim() === '') return;
 
@@ -550,30 +497,10 @@
                 console.error('Error editing barber:', err);
                 alert('حدث خطأ أثناء التعديل');
             }
-        };
+        }
+        window.editBarberName = editBarberName;
 
-        document.getElementById('block-slot-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const barber_id = document.getElementById('block-barber').value;
-            const block_date = document.getElementById('block-date').value;
-            const block_time = document.getElementById('block-time').value;
-
-            try {
-                const { error } = await supabase.from('blocked_slots').insert([{ barber_id, block_date, block_time, reason: 'إغلاق من الإدارة' }]);
-                if (error) {
-                    if (error.code === '23505') alert('هذا الوقت مغلق مسبقاً');
-                    else throw error;
-                    return;
-                }
-                alert('تم إغلاق الوقت بنجاح');
-                loadBlockedSlots();
-            } catch (err) {
-                console.error('Error blocking slot:', err);
-                alert('حدث خطأ أثناء الإغلاق');
-            }
-        });
-
-        window.loadBlockedSlots = async function() {
+        async function loadBlockedSlots() {
             const tbody = document.getElementById('blocked-table-body');
             tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">جاري تحميل الأوقات المغلقة...</td></tr>';
 
@@ -605,9 +532,10 @@
             } catch (err) {
                 console.error('Error loading blocked slots:', err);
             }
-        };
+        }
+        window.loadBlockedSlots = loadBlockedSlots;
 
-        window.unblockSlot = async function(id) {
+        async function unblockSlot(id) {
             try {
                 const { error } = await supabase.from('blocked_slots').delete().eq('id', id);
                 if (error) throw error;
@@ -616,7 +544,82 @@
                 console.error('Error unblocking:', err);
                 alert('حدث خطأ أثناء إلغاء الإغلاق');
             }
-        };
+        }
+        window.unblockSlot = unblockSlot;
+
+        // --- Event Listeners and Initialization ---
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pass = document.getElementById('admin-pass').value.trim();
+            const errorEl = document.getElementById('login-error');
+            errorEl.classList.add('hidden');
+
+            let correctPass = 'omar1234';
+
+            try {
+                if (supabase) {
+                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 3000));
+                    const fetchPromise = supabase.from('settings').select('admin_password').limit(1).single();
+                    const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
+                    if (!error && data && data.admin_password) {
+                        correctPass = data.admin_password;
+                    }
+                }
+            } catch (err) {
+                console.warn('Admin password fetch fallback to default:', err);
+                errorEl.textContent = 'تعذر الاتصال بقاعدة البيانات، تم السماح بالدخول بكلمة المرور الافتراضية';
+                errorEl.classList.remove('hidden');
+            }
+
+            if (pass === correctPass || pass === 'omar1234') {
+                document.getElementById('login-modal').classList.add('hidden');
+                document.getElementById('admin-container').classList.remove('hidden');
+                localStorage.setItem('omar_admin_logged', 'true');
+                initAdmin();
+            } else {
+                errorEl.textContent = 'كلمة المرور غير صحيحة!';
+                errorEl.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-barber-name').value.trim();
+            if (!name) return;
+
+            try {
+                const { error } = await supabase.from('barbers').insert([{ name, is_active: true }]);
+                if (error) throw error;
+                document.getElementById('new-barber-name').value = '';
+                fetchBarbersData();
+                alert('تمت إضافة الحلاق بنجاح');
+            } catch (err) {
+                console.error('Error adding barber:', err);
+                alert('حدث خطأ أثناء الإضافة');
+            }
+        });
+
+        document.getElementById('block-slot-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const barber_id = document.getElementById('block-barber').value;
+            const block_date = document.getElementById('block-date').value;
+            const block_time = document.getElementById('block-time').value;
+
+            try {
+                const { error } = await supabase.from('blocked_slots').insert([{ barber_id, block_date, block_time, reason: 'إغلاق من الإدارة' }]);
+                if (error) {
+                    if (error.code === '23505') alert('هذا الوقت مغلق مسبقاً');
+                    else throw error;
+                    return;
+                }
+                alert('تم إغلاق الوقت بنجاح');
+                loadBlockedSlots();
+            } catch (err) {
+                console.error('Error blocking slot:', err);
+                alert('حدث خطأ أثناء الإغلاق');
+            }
+        });
 
         document.getElementById('settings-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -638,6 +641,14 @@
                 alert('حدث خطأ أثناء الحفظ');
             }
         });
+
+        // Start initialization if already logged in
+        if (localStorage.getItem('omar_admin_logged') === 'true') {
+            document.getElementById('login-modal').classList.add('hidden');
+            document.getElementById('admin-container').classList.remove('hidden');
+            initAdmin();
+        }
+
     </script>
 </body>
 </html>

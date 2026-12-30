@@ -242,7 +242,7 @@
         dateInput.value = getFormattedDate(0);
         dateInput.min = getFormattedDate(0);
 
-        window.setQuickDate = function(type, btnElement) {
+        function setQuickDate(type, btnElement) {
             document.querySelectorAll('.quick-date-btn').forEach(b => {
                 b.classList.remove('bg-gold', 'text-darkBg', 'border-gold');
                 b.classList.add('bg-[#0B0B0D]', 'text-gray-300', 'border-[#26262C]');
@@ -260,9 +260,10 @@
                 dateInput.value = getFormattedDate(2);
             }
             loadSlots();
-        };
+        }
+        window.setQuickDate = setQuickDate;
 
-        window.toggleCustomDate = function(btnElement) {
+        function toggleCustomDate(btnElement) {
             document.querySelectorAll('.quick-date-btn').forEach(b => {
                 b.classList.remove('bg-gold', 'text-darkBg', 'border-gold');
                 b.classList.add('bg-[#0B0B0D]', 'text-gray-300', 'border-[#26262C]');
@@ -272,7 +273,8 @@
 
             dateInput.classList.remove('hidden');
             dateInput.focus();
-        };
+        }
+        window.toggleCustomDate = toggleCustomDate;
 
         // Instant initialization
         async function init() {
@@ -515,7 +517,7 @@
         });
 
         // Search and Manage Bookings at bottom
-        window.searchMyBookings = async function() {
+        async function searchMyBookings() {
             const phone = document.getElementById('lookup-phone').value.trim();
             const resultsContainer = document.getElementById('lookup-results');
             resultsContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">جاري البحث...</p>';
@@ -571,9 +573,10 @@
                 console.error('Lookup error:', err);
                 resultsContainer.innerHTML = `<p class="text-xs text-red-400 text-center py-2">خطأ في البحث: ${err.message || err}</p>`;
             }
-        };
+        }
+        window.searchMyBookings = searchMyBookings;
 
-        window.cancelMyBooking = async function(bookingId) {
+        async function cancelMyBooking(bookingId) {
             if (!confirm('هل أنت متأكد من إلغاء وحذف هذا الحجز؟ سيصبح الوقت متاحاً لغيرك فوراً.')) return;
 
             try {
@@ -586,9 +589,10 @@
                 console.error('Cancel error:', err);
                 alert('حدث خطأ أثناء إلغاء الحجز');
             }
-        };
+        }
+        window.cancelMyBooking = cancelMyBooking;
 
-        window.startEditBooking = function(id, barberId, date, time, name, phone) {
+        function startEditBooking(id, barberId, date, time, name, phone) {
             editingBookingId = id;
             document.getElementById('barber-select').value = barberId;
             document.getElementById('booking-date').value = date;
@@ -598,13 +602,16 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
             loadSlots();
             alert('قم بتحديد اليوم أو الوقت الجديد للأعلى، ثم اضغط على "تعديل الموعد" في أسفل النموذج.');
-        };
+        }
+        window.startEditBooking = startEditBooking;
 
-        window.closeSuccessModal = () => {
+        function closeSuccessModal() {
             document.getElementById('success-modal').classList.add('hidden');
-        };
+        }
+        window.closeSuccessModal = closeSuccessModal;
 
         init();
+
     </script>
 </body>
 </html>
