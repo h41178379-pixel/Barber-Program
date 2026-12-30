@@ -38,10 +38,10 @@
     <header class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
         <div class="w-full max-w-full px-2 sm:px-8 mx-auto flex justify-between items-center">
             <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-[#0B0B0D] border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shadow-md">
+                <div class="w-10 h-10 rounded-xl bg-[#0B0B0D] border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shadow-md">
                     <!-- Gold SVG Scissors Logo -->
-                    <svg class="w-7 h-7" fill="none" stroke="#D4AF37" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
+                    <svg class="w-5 h-5 text-[#D4AF37]" fill="none" stroke="#D4AF37" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
                     </svg>
                 </div>
                 <div>
@@ -50,9 +50,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-4">
-                <button id="theme-toggle" class="w-14 h-7 relative rounded-full cursor-pointer overflow-hidden bg-gray-200 border border-gold/40 transition-colors duration-300 focus:outline-none shadow-inner" title="تبديل الوضع">
-                    <div id="toggle-thumb" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-gold flex items-center justify-center text-darkBg text-[10px] font-bold transition-all duration-300 shadow-md">
-                        <span id="toggle-icon">☀️</span>
+                <!-- Pill Toggle Switch for Dark/Light Mode -->
+                <button id="theme-toggle" class="relative w-16 h-8 rounded-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-200 border border-gold/40 p-1 transition-colors duration-300 focus:outline-none shadow-inner flex items-center" title="تبديل الوضع">
+                    <div id="toggle-thumb" class="w-6 h-6 rounded-full bg-gold flex items-center justify-center text-darkBg text-xs font-bold transition-transform duration-300 shadow-md">
+                        <span id="toggle-icon">🌙</span>
                     </div>
                 </button>
                 <a href="admin.html" class="px-4 py-2 text-xs font-bold rounded-xl bg-gold hover:bg-gold-light text-darkBg shadow-md transition flex items-center gap-1.5">
@@ -192,10 +193,9 @@
 
     <!-- App Script -->
     <script>
-        const supabaseClient = window.supabase.createClient('https://boqqafnnolqgxgpiaakf.supabase.co', 'sb_publishable_FAVhiC7xygKQTc5j0t6vmA_4Xkk9dq_');
+        const supabaseClientClient = window.supabaseClientInstance;
 
-        const supabase = supabaseClient;
-
+        let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30, default_price: 3.00 };
         let selectedTime = null;
         let editingBookingId = null;
 
@@ -207,9 +207,15 @@
 
         function updateThemeIcon() {
             const isDark = htmlElement.classList.contains('dark');
-            toggleThumb.style.transform = isDark ? 'translateX(32px)' : 'translateX(0)';
-            toggleIcon.textContent = isDark ? '🌙' : '☀️';
+            if (isDark) {
+                toggleIcon.textContent = '🌙';
+                toggleThumb.style.transform = 'translateX(2rem)';
+            } else {
+                toggleIcon.textContent = '☀️';
+                toggleThumb.style.transform = 'translateX(0)';
+            }
         }
+        updateThemeIcon();
 
         themeToggleBtn.addEventListener('click', () => {
             htmlElement.classList.toggle('dark');
@@ -218,13 +224,10 @@
             updateThemeIcon();
         });
 
-        // Initialize state
         if (localStorage.getItem('theme') === 'light') {
             htmlElement.classList.remove('dark');
-        } else {
-            htmlElement.classList.add('dark');
+            updateThemeIcon();
         }
-        updateThemeIcon();
 
         // Date setup with Quick Buttons
         const dateInput = document.getElementById('booking-date');
@@ -385,7 +388,7 @@
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `p-3 py-3 min-h-[70px] rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1.5 ${
+                btn.className = `p-3.5 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1.5 ${
                     isUnavailable
                         ? 'bg-[#1F1F26]/60 border border-[#2A2A33] text-gray-500 cursor-not-allowed opacity-60'
                         : 'bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 hover:border-gold hover:bg-gold/10 text-white dark:text-white text-gray-800'
