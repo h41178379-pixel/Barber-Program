@@ -430,63 +430,7 @@
                 dateInput.value = getFormattedDate(2);
             }
             loadSlots();
-            loadMyCurrentBooking();
-            checkRateQueryParam();
         }
-
-        // --- 5-Star Rating System (?rate=BOOKING_ID) ---
-        let ratingBookingInfo = null;
-        let selectedRatingStars = 0;
-
-        function setRatingStars(stars) {
-            selectedRatingStars = stars;
-            document.querySelectorAll('#rating-stars .star-btn').forEach((btn, idx) => {
-                btn.classList.toggle('text-gold', idx < stars);
-                btn.classList.toggle('text-gray-500', idx >= stars);
-            });
-            const wrap = document.getElementById('rating-feedback-wrap');
-            const label = document.getElementById('rating-feedback-label');
-            wrap.classList.remove('hidden');
-            label.textContent = stars < 5 ? 'ما الذي لم يعجبك؟' : 'ما الذي أعجبك أكثر شيء؟';
-        }
-        window.setRatingStars = setRatingStars;
-
-        async function checkRateQueryParam() {
-            const rateId = new URLSearchParams(window.location.search).get('rate');
-            if (!rateId || !supabaseClient) return;
-            try {
-                const { data: bk } = await supabaseClient.from('bookings').select('id, barber_id, customer_name, customer_phone').eq('id', rateId).maybeSingle();
-                ratingBookingInfo = bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' };
-                document.getElementById('rating-subtitle').textContent = `مرحباً ${ratingBookingInfo.customer_name || ''}، يسعدنا تقييم تجربتك في صالون عمر`;
-                document.getElementById('rating-modal').classList.remove('hidden');
-            } catch (err) {
-                console.warn('Rating load failed:', err);
-            }
-        }
-
-        document.getElementById('rating-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!selectedRatingStars) {
-                alert('الرجاء اختيار عدد النجوم (من 1 إلى 5)');
-                return;
-            }
-            const feedback_text = document.getElementById('rating-feedback-text').value.trim();
-            try {
-                const { error } = await supabaseClient.from('ratings').insert([{
-                    booking_id: ratingBookingInfo ? ratingBookingInfo.id : null,
-                    barber_id: ratingBookingInfo ? ratingBookingInfo.barber_id : null,
-                    customer_name: ratingBookingInfo ? ratingBookingInfo.customer_name : '',
-                    customer_phone: ratingBookingInfo ? ratingBookingInfo.customer_phone : '',
-                    stars: selectedRatingStars,
-                    feedback_text
-                }]);
-                if (error) throw error;
-                alert('شكراً لك! تم إرسال تقييمك بنجاح.');
-                document.getElementById('rating-modal').classList.add('hidden');
-            } catch (err) {
-                alert('حدث خطأ أثناء إرسال التقييم: ' + (err.message || err));
-            }
-        });
         window.setQuickDate = setQuickDate;
 
         function toggleCustomDate(btnElement) {
