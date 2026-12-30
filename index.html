@@ -26,17 +26,40 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
+        html { scroll-behavior: smooth; }
         body { font-family: 'Cairo', sans-serif; }
+        /* Custom sleek scrollbar for slots grid */
+        #slots-grid::-webkit-scrollbar { width: 6px; }
+        #slots-grid::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 9999px; }
+        #slots-grid::-webkit-scrollbar-thumb { background: #D4AF37; border-radius: 9999px; }
+        html:not(.dark) #slots-grid::-webkit-scrollbar-track { background: #E5E7EB; }
+        /* Light mode crisp text & input readability */
+        html:not(.dark) body { background-color: #F4F4F6; color: #111827; }
+        html:not(.dark) header,
+        html:not(.dark) footer,
+        html:not(.dark) section { background-color: #FFFFFF; border-color: #E5E7EB; }
+        html:not(.dark) label,
+        html:not(.dark) #selected-summary { color: #111827; }
+        html:not(.dark) input,
+        html:not(.dark) select { background-color: #F9FAFB !important; color: #111827 !important; border-color: #D1D5DB !important; }
+        html:not(.dark) input::placeholder { color: #6B7280 !important; }
+        html:not(.dark) .quick-date-btn:not(.bg-gold) { background-color: #F3F4F6; color: #111827; border-color: #D1D5DB; }
+        html:not(.dark) .slot-available:not(.slot-selected) { background-color: #F9FAFB; color: #111827; border-color: #D1D5DB; }
+        /* Selected slot: always gold bg + bold black text */
+        .slot-selected { background-color: #D4AF37 !important; border-color: #D4AF37 !important; color: #0B0B0D !important; font-weight: 900 !important; }
+        .slot-selected span { color: #0B0B0D !important; }
+        /* Unavailable slot: clear red */
+        .slot-unavailable { background-color: rgba(220, 38, 38, 0.25) !important; border-color: #EF4444 !important; color: #FEE2E2 !important; cursor: not-allowed !important; }
+        html:not(.dark) .slot-unavailable { background-color: #B91C1C !important; border-color: #EF4444 !important; color: #FFFFFF !important; }
     </style>
-    <!-- Supabase UMD Library & Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabaseClient/supabaseClient-js@2"></script>
-    <script src="supabaseClientClient.js"></script>
+    <!-- Supabase UMD Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white bg-[#F4F4F6] text-[#0B0B0D] min-h-screen flex flex-col justify-between transition-colors duration-300">
+<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white min-h-screen flex flex-col justify-between transition-colors duration-300">
 
     <!-- Header -->
-    <header class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
-        <div class="w-full max-w-full px-2 sm:px-8 mx-auto flex justify-between items-center">
+    <header class="bg-[#141418] dark:bg-[#141418] border-b border-[#26262C] dark:border-[#26262C] py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
+        <div class="w-full max-w-full px-2 sm:px-8 mx-auto flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-[#0B0B0D] border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shadow-md">
                     <!-- Gold SVG Scissors Logo -->
@@ -46,13 +69,20 @@
                 </div>
                 <div>
                     <h1 class="text-xl sm:text-2xl font-black text-gold tracking-wide">صالون عمر</h1>
-                    <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600">نظام حجز المواعيد الاحترافي</p>
+                    <p class="text-xs text-gray-400">نظام حجز المواعيد الاحترافي</p>
                 </div>
             </div>
-            <div class="flex items-center gap-4">
+            <!-- Quick Navbar Links -->
+            <nav class="flex items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-center border-t lg:border-t-0 border-[#26262C] pt-2.5 lg:pt-0">
+                <a href="#booking-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">الحجز</a>
+                <a href="#slots-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">الأوقات</a>
+                <a href="#booking-form-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">بياناتي</a>
+                <a href="#my-booking-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">حجزي</a>
+            </nav>
+            <div class="flex items-center gap-4 order-2 lg:order-3">
                 <!-- Pill Toggle Switch for Dark/Light Mode -->
-                <button id="theme-toggle" class="relative w-16 h-8 rounded-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-200 border border-gold/40 p-1 transition-colors duration-300 focus:outline-none shadow-inner flex items-center" title="تبديل الوضع">
-                    <div id="toggle-thumb" class="w-6 h-6 rounded-full bg-gold flex items-center justify-center text-darkBg text-xs font-bold transition-transform duration-300 shadow-md">
+                <button id="theme-toggle" type="button" class="w-14 h-7 relative rounded-full overflow-hidden cursor-pointer bg-[#0B0B0D] border border-gold/40 transition-colors duration-300 focus:outline-none shadow-inner" title="تبديل الوضع">
+                    <div id="toggle-thumb" class="absolute top-1 left-8 w-5 h-5 rounded-full bg-gold flex items-center justify-center text-darkBg text-[10px] font-bold transition-all duration-300 shadow-md">
                         <span id="toggle-icon">🌙</span>
                     </div>
                 </button>
@@ -67,17 +97,17 @@
     <!-- Main Content (Full Width comfortable padding) -->
     <main class="w-full max-w-full px-3 sm:px-8 py-6 flex-grow mx-auto space-y-6">
         
-        <!-- Step 1: Barber & Date Selection -->
-        <section class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
-            <h2 class="text-base sm:text-lg font-bold mb-5 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
+        <!-- Step 1: Barber, Service & Date Selection -->
+        <section id="booking-section" class="bg-[#141418] dark:bg-[#141418] border border-[#26262C] dark:border-[#26262C] rounded-2xl p-5 sm:p-8 shadow-xl scroll-mt-24">
+            <h2 class="text-base sm:text-lg font-bold mb-5 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] pb-3">
                 <span class="w-7 h-7 rounded-lg bg-gold/20 flex items-center justify-center text-xs font-black text-gold">1</span>
-                اختر الحلاق وتاريخ الموعد
+                اختر الحلاق والخدمة وتاريخ الموعد
             </h2>
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر الحلاق:</label>
-                    <select id="barber-select" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                    <label class="block text-xs font-bold text-gray-300 mb-2">اختر الحلاق:</label>
+                    <select id="barber-select" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3.5 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none transition">
                         <option value="2">عمر (المدير)</option>
                         <option value="1">محمد</option>
                         <option value="3">علي</option>
@@ -85,7 +115,17 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر اليوم:</label>
+                    <label class="block text-xs font-bold text-gray-300 mb-2">نوع الخدمة:</label>
+                    <select id="service-select" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3.5 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none transition">
+                        <option value="3" data-name="راس فقط">راس فقط — 3 دنانير</option>
+                        <option value="2" data-name="لحية فقط">لحية فقط — 2 دينار</option>
+                        <option value="5" data-name="لحية وراس">لحية وراس — 5 دنانير</option>
+                        <option value="5" data-name="باقي خدمات الحلاق">باقي خدمات الحلاق — 5 دنانير</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-2">اختر اليوم:</label>
                     <!-- Quick Date Selection Buttons -->
                     <div class="grid grid-cols-4 gap-2 mb-3">
                         <button type="button" onclick="setQuickDate('today', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-gold text-darkBg border border-gold shadow-sm transition">اليوم</button>
@@ -94,31 +134,31 @@
                         <button type="button" onclick="toggleCustomDate(this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">تاريخ آخر</button>
                     </div>
                     <!-- Custom Date Input -->
-                    <input type="date" id="booking-date" dir="ltr" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition hidden">
+                    <input type="date" id="booking-date" dir="ltr" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none transition hidden">
                 </div>
             </div>
         </section>
 
         <!-- Step 2: Available Slots -->
-        <section id="slots-section" class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
+        <section id="slots-section" class="bg-[#141418] dark:bg-[#141418] border border-[#26262C] dark:border-[#26262C] rounded-2xl p-5 sm:p-8 shadow-xl scroll-mt-24">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-[#26262C] dark:border-[#26262C] pb-3">
                 <h2 class="text-base sm:text-lg font-bold text-gold flex items-center gap-2">
                     <span class="w-7 h-7 rounded-lg bg-gold/20 flex items-center justify-center text-xs font-black text-gold">2</span>
                     الأوقات المتاحة
                 </h2>
                 <span id="service-price-badge" class="px-3.5 py-1.5 bg-gold/10 border border-gold/30 text-gold text-xs font-bold rounded-xl">
-                    السعر الموحد: 3 دنانير
+                    السعر: 3 دنانير (راس فقط)
                 </span>
             </div>
-            <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
+            <p class="text-xs text-gray-400 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
             
-            <div id="slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 max-h-96 overflow-y-auto p-1">
+            <div id="slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 max-h-[280px] overflow-y-auto pr-1">
                 <!-- Slots generated dynamically -->
             </div>
         </section>
 
         <!-- Step 3: Booking Form -->
-        <section id="booking-form-section" class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl hidden">
+        <section id="booking-form-section" class="bg-[#141418] dark:bg-[#141418] border border-[#26262C] dark:border-[#26262C] rounded-2xl p-5 sm:p-8 shadow-xl hidden scroll-mt-24">
             <h2 class="text-base sm:text-lg font-bold mb-5 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
                 <span class="w-7 h-7 rounded-lg bg-gold/20 flex items-center justify-center text-xs font-black text-gold">3</span>
                 معلومات الزبون وتأكيد الموعد
@@ -149,7 +189,7 @@
         </section>
 
         <!-- Section 4: My Booking / Lookup & Modify / Cancel (Bottom of the page) -->
-        <section class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
+        <section id="my-booking-section" class="bg-[#141418] dark:bg-[#141418] border border-[#26262C] dark:border-[#26262C] rounded-2xl p-5 sm:p-8 shadow-xl scroll-mt-24">
             <h2 class="text-base sm:text-lg font-bold mb-4 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
                 <span>🔍</span> حجزي / تعديل أو إلغاء الموعد
             </h2>
@@ -193,11 +233,37 @@
 
     <!-- App Script -->
     <script>
-        const supabaseClientClient = window.supabaseClientInstance;
+        const supabaseClient = window.supabase.createClient('https://boqqafnnolqgxgpiaakf.supabase.co', 'sb_publishable_FAVhiC7xygKQTc5j0t6vmA_4Xkk9dq_');
 
         let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30, default_price: 3.00 };
         let selectedTime = null;
         let editingBookingId = null;
+
+        function getSelectedService() {
+            const serviceSelect = document.getElementById('service-select');
+            const opt = serviceSelect.selectedOptions[0];
+            return {
+                name: opt.getAttribute('data-name') || opt.textContent,
+                price: parseFloat(opt.value) || 3
+            };
+        }
+
+        function updateServicePriceUI() {
+            const svc = getSelectedService();
+            document.getElementById('service-price-badge').textContent = `السعر: ${svc.price} ${svc.price === 2 ? 'دينار' : 'دنانير'} (${svc.name})`;
+            if (selectedTime) {
+                const barberName = document.getElementById('barber-select').selectedOptions[0].textContent;
+                const dateVal = document.getElementById('booking-date').value;
+                document.getElementById('selected-summary').innerHTML = `
+                    <p><strong>الحلاق:</strong> ${barberName}</p>
+                    <p><strong>الخدمة:</strong> ${svc.name}</p>
+                    <p><strong>التاريخ:</strong> ${dateVal}</p>
+                    <p><strong>الوقت المختار:</strong> ${formatTimeTo12h(selectedTime)}</p>
+                    <p><strong>السعر:</strong> ${svc.price} ${svc.price === 2 ? 'دينار أردني' : 'دنانير أردنية'}</p>
+                `;
+            }
+        }
+        document.getElementById('service-select').addEventListener('change', updateServicePriceUI);
 
         // Theme Toggle Pill Switch
         const themeToggleBtn = document.getElementById('theme-toggle');
@@ -209,10 +275,12 @@
             const isDark = htmlElement.classList.contains('dark');
             if (isDark) {
                 toggleIcon.textContent = '🌙';
-                toggleThumb.style.transform = 'translateX(2rem)';
+                toggleThumb.classList.remove('left-1');
+                toggleThumb.classList.add('left-8');
             } else {
                 toggleIcon.textContent = '☀️';
-                toggleThumb.style.transform = 'translateX(0)';
+                toggleThumb.classList.remove('left-8');
+                toggleThumb.classList.add('left-1');
             }
         }
         updateThemeIcon();
@@ -388,17 +456,17 @@
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `p-3.5 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1.5 ${
+                btn.className = `min-h-[68px] py-3 px-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1.5 border ${
                     isUnavailable
-                        ? 'bg-[#1F1F26]/60 border border-[#2A2A33] text-gray-500 cursor-not-allowed opacity-60'
-                        : 'bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 hover:border-gold hover:bg-gold/10 text-white dark:text-white text-gray-800'
+                        ? 'slot-unavailable'
+                        : 'slot-available bg-[#0B0B0D] border-[#26262C] hover:border-gold hover:bg-gold/10 text-white'
                 }`;
 
                 if (isUnavailable) {
                     btn.disabled = true;
-                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[10px] text-red-400/80 font-semibold">محجوز</span>`;
+                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[11px] font-bold">غير متاح</span>`;
                 } else {
-                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[10px] text-gold font-semibold">متاح</span>`;
+                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[11px] text-gold font-semibold">متاح</span>`;
                     btn.addEventListener('click', () => selectSlot(slot, btn));
                 }
 
@@ -409,13 +477,11 @@
         function selectSlot(time, btnElement) {
             document.querySelectorAll('#slots-grid button').forEach(b => {
                 if (!b.disabled) {
-                    b.classList.remove('bg-gold', 'text-darkBg', 'border-gold');
-                    b.classList.add('bg-[#0B0B0D]', 'dark:bg-[#0B0B0D]');
+                    b.classList.remove('slot-selected');
                 }
             });
 
-            btnElement.classList.remove('bg-[#0B0B0D]', 'dark:bg-[#0B0B0D]');
-            btnElement.classList.add('bg-gold', 'text-darkBg', 'border-gold');
+            btnElement.classList.add('slot-selected');
 
             selectedTime = time;
 
@@ -423,15 +489,7 @@
             bookingFormSection.classList.remove('hidden');
             bookingFormSection.scrollIntoView({ behavior: 'smooth' });
 
-            const barberName = document.getElementById('barber-select').selectedOptions[0].textContent;
-            const dateVal = document.getElementById('booking-date').value;
-
-            document.getElementById('selected-summary').innerHTML = `
-                <p><strong>الحلاق:</strong> ${barberName}</p>
-                <p><strong>التاريخ:</strong> ${dateVal}</p>
-                <p><strong>الوقت المختار:</strong> ${formatTimeTo12h(selectedTime)}</p>
-                <p><strong>السعر:</strong> ${settings.default_price} دنانير أردنية</p>
-            `;
+            updateServicePriceUI();
         }
 
         document.getElementById('barber-select').addEventListener('change', loadSlots);
@@ -452,6 +510,7 @@
                 return;
             }
 
+            const svc = getSelectedService();
             submitBtn.disabled = true;
             submitBtn.textContent = 'جاري الحفظ...';
 
@@ -463,6 +522,7 @@
                         customer_phone: customerPhone,
                         booking_date: dateVal,
                         booking_time: selectedTime,
+                        price: svc.price,
                         status: 'confirmed'
                     }).eq('id', editingBookingId);
 
@@ -477,7 +537,7 @@
                             customer_phone: customerPhone,
                             booking_date: dateVal,
                             booking_time: selectedTime,
-                            price: settings.default_price,
+                            price: svc.price,
                             status: 'confirmed'
                         }
                     ]);
@@ -496,9 +556,10 @@
                     <p><strong>الاسم:</strong> ${customerName}</p>
                     <p><strong>الهاتف:</strong> ${customerPhone}</p>
                     <p><strong>الحلاق:</strong> ${barberName}</p>
+                    <p><strong>الخدمة:</strong> ${svc.name}</p>
                     <p><strong>التاريخ:</strong> ${dateVal}</p>
                     <p><strong>الوقت:</strong> ${formatTimeTo12h(selectedTime)}</p>
-                    <p><strong>السعر:</strong> ${settings.default_price} دنانير</p>
+                    <p><strong>السعر:</strong> ${svc.price} ${svc.price === 2 ? 'دينار' : 'دنانير'}</p>
                 `;
                 document.getElementById('success-modal').classList.remove('hidden');
 
