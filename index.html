@@ -29,8 +29,8 @@
         body { font-family: 'Cairo', sans-serif; }
     </style>
     <!-- Supabase UMD Library & Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabaseClient.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabaseClient/supabaseClient-js@2"></script>
+    <script src="supabaseClientClient.js"></script>
 </head>
 <body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white bg-[#F4F4F6] text-[#0B0B0D] min-h-screen flex flex-col justify-between transition-colors duration-300">
 
@@ -193,7 +193,7 @@
 
     <!-- App Script -->
     <script>
-        const supabase = window.supabaseInstance;
+        const supabaseClientClient = window.supabaseClientInstance;
 
         let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30, default_price: 3.00 };
         let selectedTime = null;
@@ -279,17 +279,17 @@
         // Instant initialization
         async function init() {
             try {
-                if (supabase) {
+                if (supabaseClient) {
                     const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 3000));
                     
                     const fetchPromise = (async () => {
-                        const { data: sData } = await supabase.from('settings').select('*').limit(1).single();
+                        const { data: sData } = await supabaseClient.from('settings').select('*').limit(1).single();
                         if (sData) {
                             settings = sData;
                             document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
                         }
 
-                        const { data: bData } = await supabase.from('barbers').select('*').eq('is_active', true);
+                        const { data: bData } = await supabaseClient.from('barbers').select('*').eq('is_active', true);
                         if (bData && bData.length > 0) {
                             const barberSelect = document.getElementById('barber-select');
                             barberSelect.innerHTML = '';
@@ -334,8 +334,8 @@
             let blockedTimes = new Set();
 
             try {
-                if (supabase) {
-                    const { data: bookings } = await supabase
+                if (supabaseClient) {
+                    const { data: bookings } = await supabaseClient
                         .from('bookings')
                         .select('booking_time, id')
                         .eq('barber_id', barberId)
@@ -350,7 +350,7 @@
                         });
                     }
 
-                    const { data: blocked } = await supabase
+                    const { data: blocked } = await supabaseClient
                         .from('blocked_slots')
                         .select('block_time')
                         .eq('barber_id', barberId)
@@ -457,7 +457,7 @@
 
             try {
                 if (editingBookingId) {
-                    const { error } = await supabase.from('bookings').update({
+                    const { error } = await supabaseClient.from('bookings').update({
                         barber_id: barberId,
                         customer_name: customerName,
                         customer_phone: customerPhone,
@@ -470,7 +470,7 @@
                     alert('تم تعديل الموعد بنجاح!');
                     editingBookingId = null;
                 } else {
-                    const { error } = await supabase.from('bookings').insert([
+                    const { error } = await supabaseClient.from('bookings').insert([
                         {
                             barber_id: barberId,
                             customer_name: customerName,
@@ -528,12 +528,12 @@
             }
 
             try {
-                if (!supabase) {
+                if (!supabaseClient) {
                     resultsContainer.innerHTML = '<p class="text-xs text-red-400 text-center py-2">لا يوجد اتصال بقاعدة البيانات</p>';
                     return;
                 }
 
-                const { data, error } = await supabase
+                const { data, error } = await supabaseClient
                     .from('bookings')
                     .select('*')
                     .eq('customer_phone', phone)
@@ -548,7 +548,7 @@
                     return;
                 }
 
-                const { data: bData } = await supabase.from('barbers').select('id, name');
+                const { data: bData } = await supabaseClient.from('barbers').select('id, name');
                 const bMap = {};
                 if (bData) bData.forEach(b => bMap[b.id] = b.name);
 
@@ -580,7 +580,7 @@
             if (!confirm('هل أنت متأكد من إلغاء وحذف هذا الحجز؟ سيصبح الوقت متاحاً لغيرك فوراً.')) return;
 
             try {
-                const { error } = await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
+                const { error } = await supabaseClient.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
                 if (error) throw error;
                 alert('تم إلغاء وحذف الحجز بنجاح.');
                 searchMyBookings();
