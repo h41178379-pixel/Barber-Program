@@ -63,7 +63,13 @@
         .slot-selected span { color: #0B0B0D !important; }
         /* Unavailable slot: clear red */
         .slot-unavailable { background-color: rgba(220, 38, 38, 0.25) !important; border-color: #EF4444 !important; color: #FEE2E2 !important; cursor: not-allowed !important; }
-        html:not(.dark) .slot-unavailable { background-color: #B91C1C !important; border-color: #EF4444 !important; color: #FFFFFF !important; }
+        html:not(.dark) .slot-unavailable { background-color: #DC2626 !important; border-color: #B91C1C !important; color: #FFFFFF !important; }
+        /* Light mode success modal high contrast */
+        html:not(.dark) #success-modal > div { background-color: #FFFFFF !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
+        html:not(.dark) #success-modal h3 { color: #0F172A !important; }
+        html:not(.dark) #success-modal p { color: #334155 !important; }
+        html:not(.dark) #success-details { background-color: #F1F5F9 !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
+        html:not(.dark) #success-details strong { color: #334155 !important; font-weight: 600 !important; }
     </style>
     <!-- Supabase UMD Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
