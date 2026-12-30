@@ -50,9 +50,9 @@
                 </div>
             </div>
             <div class="flex items-center gap-4">
-                <button id="theme-toggle" class="relative w-14 h-7 rounded-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-200 border border-gold/40 p-1 transition-colors duration-300 focus:outline-none shadow-inner flex items-center overflow-hidden" title="تبديل الوضع">
-                    <div id="toggle-thumb" class="absolute left-1 w-5 h-5 rounded-full bg-gold flex items-center justify-center text-darkBg text-[10px] font-bold transition-transform duration-300 shadow-md">
-                        <span id="toggle-icon">🌙</span>
+                <button id="theme-toggle" class="w-14 h-7 relative rounded-full cursor-pointer overflow-hidden bg-gray-200 border border-gold/40 transition-colors duration-300 focus:outline-none shadow-inner" title="تبديل الوضع">
+                    <div id="toggle-thumb" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-gold flex items-center justify-center text-darkBg text-[10px] font-bold transition-all duration-300 shadow-md">
+                        <span id="toggle-icon">☀️</span>
                     </div>
                 </button>
                 <a href="admin.html" class="px-4 py-2 text-xs font-bold rounded-xl bg-gold hover:bg-gold-light text-darkBg shadow-md transition flex items-center gap-1.5">
@@ -207,15 +207,9 @@
 
         function updateThemeIcon() {
             const isDark = htmlElement.classList.contains('dark');
-            if (isDark) {
-                toggleIcon.textContent = '🌙';
-                toggleThumb.style.transform = 'translateX(0)';
-            } else {
-                toggleIcon.textContent = '☀️';
-                toggleThumb.style.transform = 'translateX(-1.75rem)';
-            }
+            toggleThumb.style.transform = isDark ? 'translateX(32px)' : 'translateX(0)';
+            toggleIcon.textContent = isDark ? '🌙' : '☀️';
         }
-        updateThemeIcon();
 
         themeToggleBtn.addEventListener('click', () => {
             htmlElement.classList.toggle('dark');
@@ -224,10 +218,13 @@
             updateThemeIcon();
         });
 
+        // Initialize state
         if (localStorage.getItem('theme') === 'light') {
             htmlElement.classList.remove('dark');
-            updateThemeIcon();
+        } else {
+            htmlElement.classList.add('dark');
         }
+        updateThemeIcon();
 
         // Date setup with Quick Buttons
         const dateInput = document.getElementById('booking-date');
