@@ -260,8 +260,9 @@
         </footer>
     </div>
 
-        // Admin Script
-        const supabase = window.supabaseInstance;
+        const supabaseClient = window.supabase.createClient('https://boqqafnnolqgxgpiaakf.supabase.co', 'sb_publishable_FAVhiC7xygKQTc5j0t6vmA_4Xkk9dq_');
+        const supabase = supabaseClient;
+
 
         let barbersMap = { 1: 'محمد', 2: 'عمر', 3: 'علي' };
         let currentSettings = {};
