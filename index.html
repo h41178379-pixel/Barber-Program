@@ -36,20 +36,25 @@
 
     <!-- Header -->
     <header class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
-        <div class="container mx-auto flex justify-between items-center max-w-5xl">
+        <div class="w-full max-w-full px-2 sm:px-8 mx-auto flex justify-between items-center">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gold/10 border border-gold/30 flex items-center justify-center text-gold font-black">
-                    ✂️
+                <div class="w-10 h-10 rounded-xl bg-[#0B0B0D] border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shadow-md">
+                    <!-- Gold SVG Scissors Logo -->
+                    <svg class="w-5 h-5 text-[#D4AF37]" fill="none" stroke="#D4AF37" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
+                    </svg>
                 </div>
                 <div>
                     <h1 class="text-xl sm:text-2xl font-black text-gold tracking-wide">صالون عمر</h1>
                     <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600">نظام حجز المواعيد الاحترافي</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                <!-- Theme Toggle -->
-                <button id="theme-toggle" class="p-2.5 rounded-xl bg-[#1F1F26] dark:bg-[#1F1F26] bg-gray-100 text-gold hover:bg-[#2A2A33] transition shadow-inner" title="تبديل الوضع">
-                    <span id="theme-icon" class="text-lg">🌙</span>
+            <div class="flex items-center gap-4">
+                <!-- Pill Toggle Switch for Dark/Light Mode -->
+                <button id="theme-toggle" class="relative w-16 h-8 rounded-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-200 border border-gold/40 p-1 transition-colors duration-300 focus:outline-none shadow-inner flex items-center" title="تبديل الوضع">
+                    <div id="toggle-thumb" class="w-6 h-6 rounded-full bg-gold flex items-center justify-center text-darkBg text-xs font-bold transition-transform duration-300 shadow-md">
+                        <span id="toggle-icon">🌙</span>
+                    </div>
                 </button>
                 <a href="admin.html" class="px-4 py-2 text-xs font-bold rounded-xl bg-gold hover:bg-gold-light text-darkBg shadow-md transition flex items-center gap-1.5">
                     <span>🔒</span>
@@ -59,20 +64,9 @@
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="container mx-auto p-4 sm:p-6 flex-grow max-w-4xl my-6 space-y-6">
+    <!-- Main Content (Full Width comfortable padding) -->
+    <main class="w-full max-w-full px-3 sm:px-8 py-6 flex-grow mx-auto space-y-6">
         
-        <!-- Connection Status & My Booking Toggle Banner -->
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 p-4 rounded-2xl shadow-lg">
-            <div id="connection-status" class="text-xs font-semibold text-gold flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-gold animate-pulse"></span>
-                متصل بقاعدة البيانات
-            </div>
-            <button onclick="toggleMyBookingModal()" class="w-full sm:w-auto px-4 py-2 text-xs font-bold rounded-xl bg-[#1F1F26] hover:bg-[#2A2A33] text-gold border border-gold/30 transition flex items-center justify-center gap-1.5">
-                <span>🔍</span> حجزي / تعديل أو إلغاء الموعد
-            </button>
-        </div>
-
         <!-- Step 1: Barber & Date Selection -->
         <section class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
             <h2 class="text-base sm:text-lg font-bold mb-5 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
@@ -80,12 +74,12 @@
                 اختر الحلاق وتاريخ الموعد
             </h2>
             
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر الحلاق:</label>
                     <select id="barber-select" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                        <option value="2">عمر (المدير)</option>
                         <option value="1">محمد</option>
-                        <option value="2">عمر</option>
                         <option value="3">علي</option>
                     </select>
                 </div>
@@ -93,13 +87,13 @@
                 <div>
                     <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر اليوم:</label>
                     <!-- Quick Date Selection Buttons -->
-                    <div class="grid grid-cols-4 gap-2 mb-2">
-                        <button type="button" onclick="setQuickDate('today', this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-gold text-darkBg border border-gold transition">اليوم</button>
-                        <button type="button" onclick="setQuickDate('tomorrow', this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">غداً</button>
-                        <button type="button" onclick="setQuickDate('after_tomorrow', this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">بعد غد</button>
-                        <button type="button" onclick="toggleCustomDate(this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">تاريخ آخر</button>
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button type="button" onclick="setQuickDate('today', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-gold text-darkBg border border-gold shadow-sm transition">اليوم</button>
+                        <button type="button" onclick="setQuickDate('tomorrow', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">غداً</button>
+                        <button type="button" onclick="setQuickDate('after_tomorrow', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">بعد غد</button>
+                        <button type="button" onclick="toggleCustomDate(this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">تاريخ آخر</button>
                     </div>
-                    <!-- Hidden/Visible Custom Date Input -->
+                    <!-- Custom Date Input -->
                     <input type="date" id="booking-date" dir="ltr" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition hidden">
                 </div>
             </div>
@@ -118,7 +112,7 @@
             </div>
             <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
             
-            <div id="slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 max-h-80 overflow-y-auto p-1">
+            <div id="slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 max-h-96 overflow-y-auto p-1">
                 <!-- Slots generated dynamically -->
             </div>
         </section>
@@ -138,13 +132,15 @@
             </div>
 
             <form id="booking-form" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">الاسم الكامل:</label>
-                    <input type="text" id="customer-name" required placeholder="أدخل اسمك الكريم" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">رقم الهاتف:</label>
-                    <input type="tel" id="customer-phone" required placeholder="07xxxxxxxx" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">الاسم الكامل:</label>
+                        <input type="text" id="customer-name" required placeholder="أدخل اسمك الكريم" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">رقم الهاتف:</label>
+                        <input type="tel" id="customer-phone" required placeholder="07xxxxxxxx" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                    </div>
                 </div>
                 <button type="submit" id="submit-btn" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-4 px-6 rounded-xl shadow-lg transition flex justify-center items-center gap-2 text-sm">
                     <span>✨</span> تأكيد وحجز الموعد الآن
@@ -152,27 +148,22 @@
             </form>
         </section>
 
-        <!-- My Booking / Lookup Modal -->
-        <div id="my-booking-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
-            <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl text-right">
-                <div class="flex justify-between items-center mb-4 border-b border-[#26262C] pb-3">
-                    <h3 class="text-lg font-bold text-gold flex items-center gap-2"><span>🔍</span> الاستعلام عن حجزي (تعديل أو إلغاء)</h3>
-                    <button onclick="toggleMyBookingModal()" class="text-gray-400 hover:text-white text-lg font-bold">&times;</button>
-                </div>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-2">أدخل رقم هاتفك للبحث عن مواعيدك النشطة:</label>
-                        <div class="flex gap-2">
-                            <input type="tel" id="lookup-phone" placeholder="07xxxxxxxx" class="flex-grow bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
-                            <button onclick="searchMyBookings()" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-5 py-3 rounded-xl text-xs transition whitespace-nowrap">بحث</button>
-                        </div>
-                    </div>
-                    <div id="lookup-results" class="space-y-3 max-h-64 overflow-y-auto">
-                        <!-- Results here -->
-                    </div>
-                </div>
+        <!-- Section 4: My Booking / Lookup & Modify / Cancel (Bottom of the page) -->
+        <section class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
+            <h2 class="text-base sm:text-lg font-bold mb-4 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
+                <span>🔍</span> حجزي / تعديل أو إلغاء الموعد
+            </h2>
+            <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-4">هل حجزت مسبقاً؟ أدخل رقم هاتفك للاستعلام عن موعدك، تعديله، أو إلغائه:</p>
+            
+            <div class="flex flex-col sm:flex-row gap-3 max-w-xl mb-4">
+                <input type="tel" id="lookup-phone" placeholder="أدخل رقم هاتفك (07xxxxxxxx)" class="flex-grow bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none">
+                <button onclick="searchMyBookings()" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-6 py-3.5 rounded-xl text-xs transition whitespace-nowrap shadow-md">بحث عن الحجز</button>
             </div>
-        </div>
+
+            <div id="lookup-results" class="space-y-3 max-w-2xl">
+                <!-- Results rendered here -->
+            </div>
+        </section>
 
         <!-- Success Modal -->
         <div id="success-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
@@ -208,19 +199,28 @@
         let selectedTime = null;
         let editingBookingId = null;
 
-        // Theme Toggle
+        // Theme Toggle Pill Switch
         const themeToggleBtn = document.getElementById('theme-toggle');
-        const themeIcon = document.getElementById('theme-icon');
+        const toggleThumb = document.getElementById('toggle-thumb');
+        const toggleIcon = document.getElementById('toggle-icon');
         const htmlElement = document.documentElement;
 
         function updateThemeIcon() {
-            themeIcon.textContent = htmlElement.classList.contains('dark') ? '🌙' : '☀️';
+            const isDark = htmlElement.classList.contains('dark');
+            if (isDark) {
+                toggleIcon.textContent = '🌙';
+                toggleThumb.style.transform = 'translateX(2rem)';
+            } else {
+                toggleIcon.textContent = '☀️';
+                toggleThumb.style.transform = 'translateX(0)';
+            }
         }
         updateThemeIcon();
 
         themeToggleBtn.addEventListener('click', () => {
             htmlElement.classList.toggle('dark');
-            localStorage.setItem('theme', htmlElement.classList.contains('dark') ? 'dark' : 'light');
+            const isDark = htmlElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
             updateThemeIcon();
         });
 
@@ -274,54 +274,38 @@
             dateInput.focus();
         };
 
-        function updateStatusBadge(text, isError = false) {
-            const statusEl = document.getElementById('connection-status');
-            if (statusEl) {
-                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${isError ? 'bg-red-500' : 'bg-gold animate-pulse'}"></span> ${text}`;
-            }
-        }
-
-        // Instant initialization with timeout protection
+        // Instant initialization
         async function init() {
             try {
-                if (!supabase) {
-                    updateStatusBadge('وضع محلي (Offline Mode)', true);
-                    loadSlots();
-                    return;
+                if (supabase) {
+                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 3000));
+                    
+                    const fetchPromise = (async () => {
+                        const { data: sData } = await supabase.from('settings').select('*').limit(1).single();
+                        if (sData) {
+                            settings = sData;
+                            document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
+                        }
+
+                        const { data: bData } = await supabase.from('barbers').select('*').eq('is_active', true);
+                        if (bData && bData.length > 0) {
+                            const barberSelect = document.getElementById('barber-select');
+                            barberSelect.innerHTML = '';
+                            bData.forEach(barber => {
+                                const opt = document.createElement('option');
+                                opt.value = barber.id;
+                                opt.textContent = barber.name;
+                                barberSelect.appendChild(opt);
+                            });
+                        }
+                    })();
+
+                    await Promise.race([fetchPromise, timeoutPromise]);
                 }
-
-                // Add timeout to prevent hanging on Vercel
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 4000));
-
-                const fetchPromise = (async () => {
-                    const { data: sData } = await supabase.from('settings').select('*').limit(1).single();
-                    if (sData) {
-                        settings = sData;
-                        document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
-                    }
-
-                    const { data: bData } = await supabase.from('barbers').select('*').eq('is_active', true);
-                    if (bData && bData.length > 0) {
-                        const barberSelect = document.getElementById('barber-select');
-                        barberSelect.innerHTML = '';
-                        bData.forEach(barber => {
-                            const opt = document.createElement('option');
-                            opt.value = barber.id;
-                            opt.textContent = barber.name;
-                            barberSelect.appendChild(opt);
-                        });
-                    }
-                })();
-
-                await Promise.race([fetchPromise, timeoutPromise]);
-                updateStatusBadge('متصل بقاعدة البيانات بنجاح');
-                loadSlots();
-
             } catch (err) {
-                console.warn('Init timeout or offline fallback:', err);
-                updateStatusBadge('متصل (الوضع الاحتياطي الفوري)');
-                loadSlots();
+                console.warn('Init fallback:', err);
             }
+            loadSlots();
         }
 
         function formatTimeTo12h(time24) {
@@ -378,24 +362,17 @@
                 console.error('Error fetching booked slots:', err);
             }
 
-            const openTime = (settings.open_time || '15:00').substring(0, 5);
-            const closeTime = (settings.close_time || '00:00').substring(0, 5);
+            // Reliable minute-based slot generation (15:00 to 24:00)
+            const startMinutes = 15 * 60; // 3:00 PM = 900 mins
+            const endMinutes = 24 * 60;   // 12:00 AM (Midnight) = 1440 mins
             const duration = settings.slot_duration_minutes || 30;
 
             const slots = [];
-            let [currH, currM] = openTime.split(':').map(Number);
-            let [closeH, closeM] = closeTime.split(':').map(Number);
-            if (closeH === 0) closeH = 24;
-
-            while (currH < closeH || (currH === closeH && currM < closeM)) {
-                const timeStr = `${String(currH).padStart(2, '0')}:${String(currM).padStart(2, '0')}`;
+            for (let m = startMinutes; m < endMinutes; m += duration) {
+                const hrs = Math.floor(m / 60);
+                const mins = m % 60;
+                const timeStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
                 slots.push(timeStr);
-
-                currM += duration;
-                if (currM >= 60) {
-                    currH += Math.floor(currM / 60);
-                    currM %= 60;
-                }
             }
 
             slotsGrid.innerHTML = '';
@@ -537,10 +514,7 @@
             }
         });
 
-        window.toggleMyBookingModal = () => {
-            document.getElementById('my-booking-modal').classList.toggle('hidden');
-        };
-
+        // Search and Manage Bookings at bottom
         window.searchMyBookings = async function() {
             const phone = document.getElementById('lookup-phone').value.trim();
             const resultsContainer = document.getElementById('lookup-results');
@@ -578,16 +552,16 @@
 
                 data.forEach(b => {
                     const div = document.createElement('div');
-                    div.className = 'bg-[#0B0B0D] border border-[#26262C] p-3.5 rounded-xl text-xs space-y-1.5';
+                    div.className = 'bg-[#0B0B0D] border border-[#26262C] p-4 rounded-xl text-xs space-y-2';
                     div.innerHTML = `
-                        <div class="flex justify-between items-center font-bold text-gold">
+                        <div class="flex justify-between items-center font-bold text-gold text-sm">
                             <span>${b.customer_name}</span>
                             <span>${b.booking_date} (${formatTimeTo12h(b.booking_time)})</span>
                         </div>
-                        <p class="text-gray-400">الحلاق: ${bMap[b.barber_id] || 'غير معروف'} | السعر: ${b.price} د.أ</p>
-                        <div class="flex gap-2 pt-2">
-                            <button onclick="startEditBooking(${b.id}, ${b.barber_id}, '${b.booking_date}', '${b.booking_time}', '${b.customer_name}', '${b.customer_phone}')" class="flex-1 bg-gold/20 text-gold py-1.5 rounded-lg text-center font-bold hover:bg-gold/30 transition">تعديل الموعد</button>
-                            <button onclick="cancelMyBooking(${b.id})" class="flex-1 bg-red-950/80 text-red-300 py-1.5 rounded-lg text-center font-bold hover:bg-red-900 transition">إلغاء الموعد</button>
+                        <p class="text-gray-300">الحلاق: ${bMap[b.barber_id] || 'غير معروف'} | السعر: ${b.price} د.أ</p>
+                        <div class="flex gap-2.5 pt-2">
+                            <button onclick="startEditBooking(${b.id}, ${b.barber_id}, '${b.booking_date}', '${b.booking_time}', '${b.customer_name}', '${b.customer_phone}')" class="flex-1 bg-gold text-darkBg py-2 rounded-xl text-center font-bold hover:bg-gold-light transition">تعديل الموعد</button>
+                            <button onclick="cancelMyBooking(${b.id})" class="flex-1 bg-red-950/80 border border-red-600/40 text-red-200 py-2 rounded-xl text-center font-bold hover:bg-red-900 transition">إلغاء وحذف الحجز</button>
                         </div>
                     `;
                     resultsContainer.appendChild(div);
@@ -600,13 +574,13 @@
         };
 
         window.cancelMyBooking = async function(bookingId) {
-            if (!confirm('هل أنت متأكد من إلغاء هذا الحجز؟ سيصبح الوقت متاحة لغيرك فوراً.')) return;
+            if (!confirm('هل أنت متأكد من إلغاء وحذف هذا الحجز؟ سيصبح الوقت متاحاً لغيرك فوراً.')) return;
 
             try {
                 const { error } = await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
                 if (error) throw error;
-                alert('تم إلغاء الحجز بنجاح.');
-                toggleMyBookingModal();
+                alert('تم إلغاء وحذف الحجز بنجاح.');
+                searchMyBookings();
                 loadSlots();
             } catch (err) {
                 console.error('Cancel error:', err);
@@ -621,9 +595,9 @@
             document.getElementById('customer-name').value = name;
             document.getElementById('customer-phone').value = phone;
 
-            toggleMyBookingModal();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             loadSlots();
-            alert('قم بتحديد الوقت الجديد ثم اضغط على "تعديل الموعد" في أسفل الصفحة.');
+            alert('قم بتحديد اليوم أو الوقت الجديد للأعلى، ثم اضغط على "تعديل الموعد" في أسفل النموذج.');
         };
 
         window.closeSuccessModal = () => {
