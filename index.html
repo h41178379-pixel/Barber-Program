@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>صالون عمر - حجز المواعيد</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0B0B0D',
+                        cardBg: '#141418',
+                        gold: {
+                            DEFAULT: '#D4AF37',
+                            light: '#F0C850',
+                            dark: '#AA820A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
+    <!-- Supabase UMD Library & Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabaseClient.js"></script>
+</head>
+<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white bg-[#F4F4F6] text-[#0B0B0D] min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+    <!-- Header -->
+    <header class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center max-w-5xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gold/10 border border-gold/30 flex items-center justify-center text-gold font-black">
+                    ✂️
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black text-gold tracking-wide">صالون عمر</h1>
+                    <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600">نظام حجز المواعيد الاحترافي</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- Theme Toggle -->
+                <button id="theme-toggle" class="p-2.5 rounded-xl bg-[#1F1F26] dark:bg-[#1F1F26] bg-gray-100 text-gold hover:bg-[#2A2A33] transition shadow-inner" title="تبديل الوضع">
+                    <span id="theme-icon" class="text-lg">🌙</span>
+                </button>
+                <a href="admin.html" class="px-4 py-2 text-xs font-bold rounded-xl bg-gold hover:bg-gold-light text-darkBg shadow-md transition flex items-center gap-1.5">
+                    <span>🔒</span>
+                    <span>لوحة التحكم</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 sm:p-6 flex-grow max-w-4xl my-6 space-y-6">
+        
+        <!-- Connection Status & My Booking Toggle Banner -->
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 p-4 rounded-2xl shadow-lg">
+            <div id="connection-status" class="text-xs font-semibold text-gold flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-gold animate-pulse"></span>
+                جاري الاتصال بقاعدة البيانات...
+            </div>
+            <button onclick="toggleMyBookingModal()" class="w-full sm:w-auto px-4 py-2 text-xs font-bold rounded-xl bg-[#1F1F26] hover:bg-[#2A2A33] text-gold border border-gold/30 transition flex items-center justify-center gap-1.5">
+                <span>🔍</span> حجزي / تعديل أو إلغاء الموعد
+            </button>
+        </div>
+
+        <!-- Step 1: Barber & Date Selection -->
+        <section class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
+            <h2 class="text-base sm:text-lg font-bold mb-5 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
+                <span class="w-7 h-7 rounded-lg bg-gold/20 flex items-center justify-center text-xs font-black text-gold">1</span>
+                اختر الحلاق وتاريخ الموعد
+            </h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر الحلاق:</label>
+                    <select id="barber-select" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                        <option value="1">محمد</option>
+                        <option value="2">عمر (المدير)</option>
+                        <option value="3">علي</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر اليوم:</label>
+                    <input type="date" id="booking-date" dir="ltr" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2: Available Slots -->
+        <section id="slots-section" class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
+                <h2 class="text-base sm:text-lg font-bold text-gold flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-gold/20 flex items-center justify-center text-xs font-black text-gold">2</span>
+                    الأوقات المتاحة
+                </h2>
+                <span id="service-price-badge" class="px-3.5 py-1.5 bg-gold/10 border border-gold/30 text-gold text-xs font-bold rounded-xl">
+                    السعر الموحد: 3 دنانير
+                </span>
+            </div>
+            <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
+            
+            <div id="slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 max-h-80 overflow-y-auto p-1">
+                <!-- Slots generated dynamically -->
+            </div>
+        </section>
+
+        <!-- Step 3: Booking Form -->
+        <section id="booking-form-section" class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-8 shadow-xl hidden">
+            <h2 class="text-base sm:text-lg font-bold mb-5 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
+                <span class="w-7 h-7 rounded-lg bg-gold/20 flex items-center justify-center text-xs font-black text-gold">3</span>
+                معلومات الزبون وتأكيد الموعد
+            </h2>
+            
+            <div class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 p-4.5 rounded-xl mb-5 text-sm">
+                <p class="font-bold text-gold mb-2 text-xs">ملخص الحجز:</p>
+                <div id="selected-summary" class="text-gray-300 dark:text-gray-300 text-gray-700 space-y-1 text-xs">
+                    <!-- Summary -->
+                </div>
+            </div>
+
+            <form id="booking-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">الاسم الكامل:</label>
+                    <input type="text" id="customer-name" required placeholder="أدخل اسمك الكريم" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">رقم الهاتف:</label>
+                    <input type="tel" id="customer-phone" required placeholder="07xxxxxxxx" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                </div>
+                <button type="submit" id="submit-btn" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-4 px-6 rounded-xl shadow-lg transition flex justify-center items-center gap-2 text-sm">
+                    <span>✨</span> تأكيد وحجز الموعد الآن
+                </button>
+            </form>
+        </section>
+
+        <!-- My Booking / Lookup Modal -->
+        <div id="my-booking-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl text-right">
+                <div class="flex justify-between items-center mb-4 border-b border-[#26262C] pb-3">
+                    <h3 class="text-lg font-bold text-gold flex items-center gap-2"><span>🔍</span> الاستعلام عن حجزي (تعديل أو إلغاء)</h3>
+                    <button onclick="toggleMyBookingModal()" class="text-gray-400 hover:text-white text-lg font-bold">&times;</button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-2">أدخل رقم هاتفك للبحث عن مواعيدك النشطة:</label>
+                        <div class="flex gap-2">
+                            <input type="tel" id="lookup-phone" placeholder="07xxxxxxxx" class="flex-grow bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                            <button onclick="searchMyBookings()" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-5 py-3 rounded-xl text-xs transition whitespace-nowrap">بحث</button>
+                        </div>
+                    </div>
+                    <div id="lookup-results" class="space-y-3 max-h-64 overflow-y-auto">
+                        <!-- Results here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Modal -->
+        <div id="success-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center">
+                <div class="w-16 h-16 bg-gold/10 border border-gold/30 text-gold rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner">
+                    🎉
+                </div>
+                <h3 class="text-xl sm:text-2xl font-black text-white dark:text-white text-gray-900 mb-2">تم حجز موعدك بنجاح!</h3>
+                <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-6">شكراً لاختيارك صالون عمر. تفاصيل موعدك:</p>
+                
+                <div id="success-details" class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-4 text-right text-xs space-y-2 mb-6 text-gray-300">
+                    <!-- Details -->
+                </div>
+
+                <button onclick="closeSuccessModal()" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
+                    إغلاق وتأكيد
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#141418] dark:bg-[#141418] bg-white border-t border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 text-center text-xs text-gray-400 dark:text-gray-400 text-gray-600">
+        جميع الحقوق محفوظة &copy; 2026 - صالون عمر (Omar Barber Shop)
+    </footer>
+
+    <!-- App Script -->
+    <script>
+        const supabase = window.supabaseInstance;
+
+        let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30, default_price: 3.00 };
+        let selectedTime = null;
+        let editingBookingId = null; // If editing existing booking
+
+        // Theme Toggle
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const htmlElement = document.documentElement;
+
+        function updateThemeIcon() {
+            themeIcon.textContent = htmlElement.classList.contains('dark') ? '🌙' : '☀️';
+        }
+        updateThemeIcon();
+
+        themeToggleBtn.addEventListener('click', () => {
+            htmlElement.classList.toggle('dark');
+            localStorage.setItem('theme', htmlElement.classList.contains('dark') ? 'dark' : 'light');
+            updateThemeIcon();
+        });
+
+        if (localStorage.getItem('theme') === 'light') {
+            htmlElement.classList.remove('dark');
+            updateThemeIcon();
+        }
+
+        // Date setup
+        const dateInput = document.getElementById('booking-date');
+        const todayStr = new Date().toISOString().split('T')[0];
+        dateInput.value = todayStr;
+        dateInput.min = todayStr;
+
+        function updateStatusBadge(text, isError = false) {
+            const statusEl = document.getElementById('connection-status');
+            statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${isError ? 'bg-red-500' : 'bg-gold animate-pulse'}"></span> ${text}`;
+        }
+
+        // Instant initialization with fallback barbers (محمد، عمر، علي)
+        async function init() {
+            try {
+                if (!supabase) {
+                    updateStatusBadge('وضع غير متصل (يعمل محلياً)', true);
+                    loadSlots();
+                    return;
+                }
+
+                // Fetch settings
+                const { data: sData, error: sErr } = await supabase.from('settings').select('*').limit(1).single();
+                if (!sErr && sData) {
+                    settings = sData;
+                    document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
+                }
+
+                // Fetch barbers
+                const { data: bData, error: bErr } = await supabase.from('barbers').select('*').eq('is_active', true);
+                if (bErr) throw bErr;
+
+                const barberSelect = document.getElementById('barber-select');
+                if (bData && bData.length > 0) {
+                    barberSelect.innerHTML = '';
+                    bData.forEach(barber => {
+                        const opt = document.createElement('option');
+                        opt.value = barber.id;
+                        opt.textContent = barber.name;
+                        barberSelect.appendChild(opt);
+                    });
+                }
+
+                updateStatusBadge('متصل بقاعدة البيانات بنجاح');
+                loadSlots();
+
+            } catch (err) {
+                console.error('Init error:', err);
+                updateStatusBadge('تنبيه: يعتمد على البيانات الافتراضية (خطأ اتصال)', true);
+                loadSlots();
+            }
+        }
+
+        function formatTimeTo12h(time24) {
+            if (!time24) return '';
+            const [hStr, mStr] = time24.split(':');
+            let h = parseInt(hStr, 10);
+            const m = mStr || '00';
+            const period = h >= 12 ? 'مساءً' : 'ظهراً';
+            if (h === 0) h = 12;
+            else if (h > 12) h -= 12;
+            return `${h}:${m} ${period}`;
+        }
+
+        async function loadSlots() {
+            const barberId = document.getElementById('barber-select').value;
+            const dateVal = document.getElementById('booking-date').value;
+            const slotsGrid = document.getElementById('slots-grid');
+
+            if (!barberId || !dateVal) return;
+
+            slotsGrid.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-gray-400">جاري تحميل المواعيد...</div>';
+
+            let bookedTimes = new Set();
+            let blockedTimes = new Set();
+
+            try {
+                if (supabase) {
+                    const { data: bookings } = await supabase
+                        .from('bookings')
+                        .select('booking_time, id')
+                        .eq('barber_id', barberId)
+                        .eq('booking_date', dateVal)
+                        .neq('status', 'cancelled');
+
+                    if (bookings) {
+                        bookings.forEach(b => {
+                            if (b.id !== editingBookingId) {
+                                bookedTimes.add(b.booking_time.substring(0, 5));
+                            }
+                        });
+                    }
+
+                    const { data: blocked } = await supabase
+                        .from('blocked_slots')
+                        .select('block_time')
+                        .eq('barber_id', barberId)
+                        .eq('block_date', dateVal);
+
+                    if (blocked) {
+                        blocked.forEach(b => blockedTimes.add(b.block_time.substring(0, 5)));
+                    }
+                }
+            } catch (err) {
+                console.error('Error fetching booked slots:', err);
+            }
+
+            const openTime = (settings.open_time || '15:00').substring(0, 5);
+            const closeTime = (settings.close_time || '00:00').substring(0, 5);
+            const duration = settings.slot_duration_minutes || 30;
+
+            const slots = [];
+            let [currH, currM] = openTime.split(':').map(Number);
+            let [closeH, closeM] = closeTime.split(':').map(Number);
+            if (closeH === 0) closeH = 24;
+
+            while (currH < closeH || (currH === closeH && currM < closeM)) {
+                const timeStr = `${String(currH).padStart(2, '0')}:${String(currM).padStart(2, '0')}`;
+                slots.push(timeStr);
+
+                currM += duration;
+                if (currM >= 60) {
+                    currH += Math.floor(currM / 60);
+                    currM %= 60;
+                }
+            }
+
+            slotsGrid.innerHTML = '';
+            if (slots.length === 0) {
+                slotsGrid.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-gray-400">لا توجد مواعيد متاحة</div>';
+                return;
+            }
+
+            slots.forEach(slot => {
+                const isUnavailable = bookedTimes.has(slot) || blockedTimes.has(slot);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `p-3.5 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1.5 ${
+                    isUnavailable
+                        ? 'bg-[#1F1F26]/60 border border-[#2A2A33] text-gray-500 cursor-not-allowed opacity-60'
+                        : 'bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 hover:border-gold hover:bg-gold/10 text-white dark:text-white text-gray-800'
+                }`;
+
+                if (isUnavailable) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[10px] text-red-400/80 font-semibold">محجوز</span>`;
+                } else {
+                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[10px] text-gold font-semibold">متاح</span>`;
+                    btn.addEventListener('click', () => selectSlot(slot, btn));
+                }
+
+                slotsGrid.appendChild(btn);
+            });
+        }
+
+        function selectSlot(time, btnElement) {
+            document.querySelectorAll('#slots-grid button').forEach(b => {
+                if (!b.disabled) {
+                    b.classList.remove('bg-gold', 'text-darkBg', 'border-gold');
+                    b.classList.add('bg-[#0B0B0D]', 'dark:bg-[#0B0B0D]');
+                }
+            });
+
+            btnElement.classList.remove('bg-[#0B0B0D]', 'dark:bg-[#0B0B0D]');
+            btnElement.classList.add('bg-gold', 'text-darkBg', 'border-gold');
+
+            selectedTime = time;
+
+            const bookingFormSection = document.getElementById('booking-form-section');
+            bookingFormSection.classList.remove('hidden');
+            bookingFormSection.scrollIntoView({ behavior: 'smooth' });
+
+            const barberName = document.getElementById('barber-select').selectedOptions[0].textContent;
+            const dateVal = document.getElementById('booking-date').value;
+
+            document.getElementById('selected-summary').innerHTML = `
+                <p><strong>الحلاق:</strong> ${barberName}</p>
+                <p><strong>التاريخ:</strong> ${dateVal}</p>
+                <p><strong>الوقت المختار:</strong> ${formatTimeTo12h(selectedTime)}</p>
+                <p><strong>السعر:</strong> ${settings.default_price} دنانير أردنية</p>
+            `;
+        }
+
+        document.getElementById('barber-select').addEventListener('change', loadSlots);
+        document.getElementById('booking-date').addEventListener('change', loadSlots);
+
+        // Booking Submission (or updating if editing)
+        document.getElementById('booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const barberId = document.getElementById('barber-select').value;
+            const barberName = document.getElementById('barber-select').selectedOptions[0].textContent;
+            const dateVal = document.getElementById('booking-date').value;
+            const customerName = document.getElementById('customer-name').value.trim();
+            const customerPhone = document.getElementById('customer-phone').value.trim();
+            const submitBtn = document.getElementById('submit-btn');
+
+            if (!barberId || !dateVal || !selectedTime || !customerName || !customerPhone) {
+                alert('الرجاء إكمال كافة التفاصيل واختيار الموعد');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري الحفظ...';
+
+            try {
+                if (editingBookingId) {
+                    // Update existing booking
+                    const { error } = await supabase.from('bookings').update({
+                        barber_id: barberId,
+                        customer_name: customerName,
+                        customer_phone: customerPhone,
+                        booking_date: dateVal,
+                        booking_time: selectedTime,
+                        status: 'confirmed'
+                    }).eq('id', editingBookingId);
+
+                    if (error) throw error;
+                    alert('تم تعديل الموعد بنجاح!');
+                    editingBookingId = null;
+                } else {
+                    // Insert new booking
+                    const { error } = await supabase.from('bookings').insert([
+                        {
+                            barber_id: barberId,
+                            customer_name: customerName,
+                            customer_phone: customerPhone,
+                            booking_date: dateVal,
+                            booking_time: selectedTime,
+                            price: settings.default_price,
+                            status: 'confirmed'
+                        }
+                    ]);
+
+                    if (error) {
+                        if (error.code === '23505' || error.message.includes('unique')) {
+                            alert('عذراً، تم حجز هذا الموعد للتو من قبل شخص آخر. الرجاء اختيار وقت آخر.');
+                            loadSlots();
+                            return;
+                        }
+                        throw error;
+                    }
+                }
+
+                document.getElementById('success-details').innerHTML = `
+                    <p><strong>الاسم:</strong> ${customerName}</p>
+                    <p><strong>الهاتف:</strong> ${customerPhone}</p>
+                    <p><strong>الحلاق:</strong> ${barberName}</p>
+                    <p><strong>التاريخ:</strong> ${dateVal}</p>
+                    <p><strong>الوقت:</strong> ${formatTimeTo12h(selectedTime)}</p>
+                    <p><strong>السعر:</strong> ${settings.default_price} دنانير</p>
+                `;
+                document.getElementById('success-modal').classList.remove('hidden');
+
+                document.getElementById('booking-form').reset();
+                document.getElementById('booking-form-section').classList.add('hidden');
+                selectedTime = null;
+                loadSlots();
+
+            } catch (err) {
+                console.error('Booking submission error:', err);
+                alert('حدث خطأ أثناء الحفظ: ' + (err.message || err));
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '✨ تأكيد وحجز الموعد الآن';
+            }
+        });
+
+        // Customer Booking Lookup / Modify / Cancel
+        window.toggleMyBookingModal = () => {
+            const modal = document.getElementById('my-booking-modal');
+            modal.classList.toggle('hidden');
+        };
+
+        window.searchMyBookings = async function() {
+            const phone = document.getElementById('lookup-phone').value.trim();
+            const resultsContainer = document.getElementById('lookup-results');
+            resultsContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">جاري البحث...</p>';
+
+            if (!phone) {
+                resultsContainer.innerHTML = '<p class="text-xs text-red-400 text-center py-2">الرجاء إدخال رقم الهاتف</p>';
+                return;
+            }
+
+            try {
+                if (!supabase) {
+                    resultsContainer.innerHTML = '<p class="text-xs text-red-400 text-center py-2">لا يوجد اتصال بقاعدة البيانات</p>';
+                    return;
+                }
+
+                const { data, error } = await supabase
+                    .from('bookings')
+                    .select('*')
+                    .eq('customer_phone', phone)
+                    .neq('status', 'cancelled')
+                    .order('booking_date', { ascending: true });
+
+                if (error) throw error;
+
+                resultsContainer.innerHTML = '';
+                if (!data || data.length === 0) {
+                    resultsContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">لا توجد مواعيد نشطة مرتبطة برقم الهاتف هذا</p>';
+                    return;
+                }
+
+                // Get barber names map
+                const { data: bData } = await supabase.from('barbers').select('id, name');
+                const bMap = {};
+                if (bData) bData.forEach(b => bMap[b.id] = b.name);
+
+                data.forEach(b => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-[#0B0B0D] border border-[#26262C] p-3.5 rounded-xl text-xs space-y-1.5';
+                    div.innerHTML = `
+                        <div class="flex justify-between items-center font-bold text-gold">
+                            <span>${b.customer_name}</span>
+                            <span>${b.booking_date} (${formatTimeTo12h(b.booking_time)})</span>
+                        </div>
+                        <p class="text-gray-400">الحلاق: ${bMap[b.barber_id] || 'غير معروف'} | السعر: ${b.price} د.أ</p>
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="startEditBooking(${b.id}, ${b.barber_id}, '${b.booking_date}', '${b.booking_time}', '${b.customer_name}', '${b.customer_phone}')" class="flex-1 bg-gold/20 text-gold py-1.5 rounded-lg text-center font-bold hover:bg-gold/30 transition">تعديل الموعد</button>
+                            <button onclick="cancelMyBooking(${b.id})" class="flex-1 bg-red-950/80 text-red-300 py-1.5 rounded-lg text-center font-bold hover:bg-red-900 transition">إلغاء الموعد</button>
+                        </div>
+                    `;
+                    resultsContainer.appendChild(div);
+                });
+
+            } catch (err) {
+                console.error('Lookup error:', err);
+                resultsContainer.innerHTML = `<p class="text-xs text-red-400 text-center py-2">خطأ في البحث: ${err.message || err}</p>`;
+            }
+        };
+
+        window.cancelMyBooking = async function(bookingId) {
+            if (!confirm('هل أنت متأكد من إلغاء هذا الحجز؟ سيصبح الوقت متاحاً لغيرك فوراً.')) return;
+
+            try {
+                const { error } = await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
+                if (error) throw error;
+                alert('تم إلغاء الحجز بنجاح وتحرير الوقت.');
+                toggleMyBookingModal();
+                loadSlots();
+            } catch (err) {
+                console.error('Cancel error:', err);
+                alert('حدث خطأ أثناء إلغاء الحجز');
+            }
+        };
+
+        window.startEditBooking = function(id, barberId, date, time, name, phone) {
+            editingBookingId = id;
+            document.getElementById('barber-select').value = barberId;
+            document.getElementById('booking-date').value = date;
+            document.getElementById('customer-name').value = name;
+            document.getElementById('customer-phone').value = phone;
+
+            toggleMyBookingModal();
+            loadSlots();
+
+            alert('قم بتحديد الوقت الجديد ثم اضغط على "تعديل الموعد" في أسفل الصفحة.');
+        };
+
+        window.closeSuccessModal = () => {
+            document.getElementById('success-modal').classList.add('hidden');
+        };
+
+        init();
+    </script>
+</body>
+</html>

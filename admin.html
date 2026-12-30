@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - صالون عمر</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0B0B0D',
+                        cardBg: '#141418',
+                        gold: {
+                            DEFAULT: '#D4AF37',
+                            light: '#F0C850',
+                            dark: '#AA820A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
+    <!-- Supabase UMD Library & Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabaseClient.js"></script>
+</head>
+<body class="bg-darkBg text-white dark:bg-[#0B0B0D] dark:text-white bg-[#F4F4F6] text-[#0B0B0D] min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-3xl p-8 max-w-md w-full shadow-2xl text-center">
+            <div class="w-16 h-16 bg-gold/10 border border-gold/30 text-gold rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner">
+                🔒
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-white dark:text-white text-gray-900 mb-2">لوحة تحكم صالون عمر</h2>
+            <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-6">الرجاء إدخال كلمة المرور للوصول إلى الإدارة</p>
+            
+            <form id="login-form" class="space-y-4 text-right">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">كلمة المرور:</label>
+                    <input type="password" id="admin-pass" required placeholder="أدخل كلمة المرور" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                </div>
+                <button type="submit" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
+                    تسجيل الدخول
+                </button>
+            </form>
+            <div class="mt-4">
+                <a href="index.html" class="text-xs text-gold hover:underline">← العودة إلى صفحة الحجز الرئيسية</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Container -->
+    <div id="admin-container" class="hidden flex-grow flex flex-col">
+        <!-- Header -->
+        <header class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 px-4 sm:px-8 shadow-md sticky top-0 z-40">
+            <div class="container mx-auto flex justify-between items-center max-w-6xl">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gold/10 border border-gold/30 flex items-center justify-center text-gold">
+                        ⚙️
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-black text-gold">لوحة تحكم صالون عمر</h1>
+                        <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600">إدارة الحجوزات والحلاقين والإعدادات</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="theme-toggle-admin" class="p-2.5 rounded-xl bg-[#1F1F26] dark:bg-[#1F1F26] bg-gray-100 text-gold hover:bg-[#2A2A33] transition" title="تبديل الوضع">
+                        <span id="theme-icon-admin" class="text-lg">🌙</span>
+                    </button>
+                    <a href="index.html" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-[#1F1F26] dark:bg-[#1F1F26] bg-gray-200 text-white dark:text-white text-gray-800 hover:bg-[#2A2A33] transition">
+                        🌐 موقع الزبائن
+                    </a>
+                    <button onclick="logoutAdmin()" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-red-950/80 border border-red-600/50 text-red-300 hover:bg-red-900 transition">
+                        خروج
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 shadow-sm">
+            <div class="container mx-auto px-4 sm:px-8 max-w-6xl flex gap-2 sm:gap-4 overflow-x-auto">
+                <button onclick="switchTab('bookings')" id="tab-btn-bookings" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-gold text-gold transition whitespace-nowrap">
+                    📅 الحجوزات
+                </button>
+                <button onclick="switchTab('barbers')" id="tab-btn-barbers" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                    ✂️ الحلاقين
+                </button>
+                <button onclick="switchTab('blocked')" id="tab-btn-blocked" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                    🚫 الأوقات المغلقة
+                </button>
+                <button onclick="switchTab('settings')" id="tab-btn-settings" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                    ⚙️ الإعدادات
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="container mx-auto p-4 sm:p-6 flex-grow max-w-6xl">
+            
+            <!-- Tab 1: Bookings -->
+            <div id="tab-bookings" class="space-y-6">
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <h2 class="text-base sm:text-lg font-bold text-gold">إدارة حجوزات الزبائن</h2>
+                        <div class="flex flex-wrap gap-2.5 w-full sm:w-auto">
+                            <select id="filter-barber" onchange="loadBookings()" class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-2.5 text-xs text-white dark:text-white text-gray-900">
+                                <option value="">كل الحلاقين</option>
+                            </select>
+                            <input type="date" id="filter-date" dir="ltr" onchange="loadBookings()" class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-2.5 text-xs text-white dark:text-white text-gray-900">
+                            <button onclick="loadBookings()" class="bg-gold text-darkBg px-4 py-2 rounded-xl text-xs font-bold hover:bg-gold-light transition">تحديث</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-100 text-gray-400 border-b border-[#26262C] dark:border-[#26262C] border-gray-200">
+                                <tr>
+                                    <th class="p-3">الزبون</th>
+                                    <th class="p-3">الهاتف</th>
+                                    <th class="p-3">الحلاق</th>
+                                    <th class="p-3">التاريخ والوقت</th>
+                                    <th class="p-3">السعر</th>
+                                    <th class="p-3">الحالة</th>
+                                    <th class="p-3 text-center">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookings-table-body" class="divide-y divide-[#26262C] dark:divide-[#26262C] divide-gray-200">
+                                <!-- Bookings -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Barbers -->
+            <div id="tab-barbers" class="space-y-6 hidden">
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إضافة حلاق جديد</h2>
+                    <form id="add-barber-form" class="flex gap-3">
+                        <input type="text" id="new-barber-name" required placeholder="اسم الحلاق الجديد" class="flex-grow bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none">
+                        <button type="submit" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-6 py-3 rounded-xl transition text-sm whitespace-nowrap shadow-md">
+                            إضافة حلاق
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">قائمة الحلاقين</h2>
+                    <div id="barbers-list" class="space-y-3">
+                        <!-- Barbers list -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Blocked Slots -->
+            <div id="tab-blocked" class="space-y-6 hidden">
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إغلاق وقت أو ساعة معينة</h2>
+                    <form id="block-slot-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1 text-gray-300">الحلاق:</label>
+                            <select id="block-barber" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                                <!-- Options -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1 text-gray-300">التاريخ:</label>
+                            <input type="date" id="block-date" dir="ltr" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1 text-gray-300">الوقت:</label>
+                            <input type="time" id="block-time" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full bg-red-950/80 border border-red-600/50 hover:bg-red-900 text-red-200 font-bold p-3 rounded-xl transition text-sm">
+                                إغلاق الوقت
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">الأوقات المغلقة حالياً</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-100 text-gray-400 border-b border-[#26262C] dark:border-[#26262C] border-gray-200">
+                                <tr>
+                                    <th class="p-3">الحلاق</th>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">الوقت</th>
+                                    <th class="p-3">السبب</th>
+                                    <th class="p-3 text-center">إلغاء الإغلاق</th>
+                                </tr>
+                            </thead>
+                            <tbody id="blocked-table-body" class="divide-y divide-[#26262C] dark:divide-[#26262C] divide-gray-200">
+                                <!-- Blocked slots -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Settings -->
+            <div id="tab-settings" class="space-y-6 hidden">
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إعدادات الصالون العامة</h2>
+                    <form id="settings-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold mb-2 text-gray-300">وقت فتح الصالون:</label>
+                                <input type="time" id="setting-open-time" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-2 text-gray-300">وقت إغلاق الصالون:</label>
+                                <input type="time" id="setting-close-time" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold mb-2 text-gray-300">مدة الموعد الواحد:</label>
+                                <select id="setting-slot-duration" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                                    <option value="15">15 دقيقة</option>
+                                    <option value="30">30 دقيقة</option>
+                                    <option value="45">45 دقيقة</option>
+                                    <option value="60">60 دقيقة</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-2 text-gray-300">السعر الموحد (دنانير):</label>
+                                <input type="number" step="0.5" id="setting-price" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-2 text-gray-300">تغيير كلمة المرور للإدارة:</label>
+                            <input type="text" id="setting-password" placeholder="اتركه فارغاً إن لم ترغب بالتغيير" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                        </div>
+                        <button type="submit" class="bg-gold hover:bg-gold-light text-darkBg font-bold py-3.5 px-6 rounded-xl transition shadow-md">
+                            حفظ الإعدادات
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-[#141418] dark:bg-[#141418] bg-white border-t border-[#26262C] dark:border-[#26262C] border-gray-200 py-4 text-center text-xs text-gray-400 dark:text-gray-400 text-gray-600">
+            جميع الحقوق محفوظة &copy; 2026 - صالون عمر (Omar Barber Shop)
+        </footer>
+    </div>
+
+    <!-- Admin Script -->
+    <script>
+        const supabase = window.supabaseInstance;
+
+        let barbersMap = {};
+        let currentSettings = {};
+
+        const themeToggleAdmin = document.getElementById('theme-toggle-admin');
+        const themeIconAdmin = document.getElementById('theme-icon-admin');
+        const htmlElement = document.documentElement;
+
+        function updateAdminThemeIcon() {
+            themeIconAdmin.textContent = htmlElement.classList.contains('dark') ? '🌙' : '☀️';
+        }
+        updateAdminThemeIcon();
+
+        themeToggleAdmin.addEventListener('click', () => {
+            htmlElement.classList.toggle('dark');
+            localStorage.setItem('theme', htmlElement.classList.contains('dark') ? 'dark' : 'light');
+            updateAdminThemeIcon();
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pass = document.getElementById('admin-pass').value.trim();
+
+            try {
+                if (!supabase) {
+                    alert('خطأ: لم يتم الاتصال بـ Supabase');
+                    return;
+                }
+
+                const { data, error } = await supabase.from('settings').select('admin_password').limit(1).single();
+                if (error) throw error;
+
+                const correctPass = data ? data.admin_password : 'omar1234';
+
+                if (pass === correctPass) {
+                    document.getElementById('login-modal').classList.add('hidden');
+                    document.getElementById('admin-container').classList.remove('hidden');
+                    localStorage.setItem('omar_admin_logged', 'true');
+                    initAdmin();
+                } else {
+                    alert('كلمة المرور غير صحيحة!');
+                }
+            } catch (err) {
+                console.error('Login error:', err);
+                alert('حدث خطأ أثناء تسجيل الدخول: ' + (err.message || err));
+            }
+        });
+
+        if (localStorage.getItem('omar_admin_logged') === 'true') {
+            document.getElementById('login-modal').classList.add('hidden');
+            document.getElementById('admin-container').classList.remove('hidden');
+            initAdmin();
+        }
+
+        window.logoutAdmin = () => {
+            localStorage.removeItem('omar_admin_logged');
+            location.reload();
+        };
+
+        window.switchTab = (tabName) => {
+            ['bookings', 'barbers', 'blocked', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).classList.remove('border-gold', 'text-gold');
+                document.getElementById(`tab-btn-${t}`).classList.add('border-transparent', 'text-gray-400');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tabName}`).classList.add('border-gold', 'text-gold');
+            document.getElementById(`tab-btn-${tabName}`).classList.remove('border-transparent', 'text-gray-400');
+        };
+
+        async function initAdmin() {
+            if (!supabase) {
+                alert('خطأ في الاتصال بقاعدة البيانات');
+                return;
+            }
+            await fetchBarbersData();
+            await fetchSettingsData();
+            loadBookings();
+            loadBlockedSlots();
+        }
+
+        async function fetchBarbersData() {
+            try {
+                const { data, error } = await supabase.from('barbers').select('*');
+                if (error) throw error;
+
+                barbersMap = {};
+                const filterBarber = document.getElementById('filter-barber');
+                const blockBarber = document.getElementById('block-barber');
+                const barbersList = document.getElementById('barbers-list');
+
+                filterBarber.innerHTML = '<option value="">كل الحلاقين</option>';
+                blockBarber.innerHTML = '';
+                barbersList.innerHTML = '';
+
+                (data || []).forEach(b => {
+                    barbersMap[b.id] = b.name;
+
+                    const opt1 = document.createElement('option');
+                    opt1.value = b.id;
+                    opt1.textContent = b.name;
+                    filterBarber.appendChild(opt1);
+
+                    const opt2 = document.createElement('option');
+                    opt2.value = b.id;
+                    opt2.textContent = b.name;
+                    blockBarber.appendChild(opt2);
+
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center p-3.5 bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-xl';
+                    div.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-sm">${b.name}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] ${b.is_active ? 'bg-gold/10 border border-gold/30 text-gold' : 'bg-red-950/80 border border-red-600/40 text-red-300'}">
+                                ${b.is_active ? 'نشط' : 'معطل'}
+                            </span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="toggleBarberStatus(${b.id}, ${!b.is_active})" class="px-3 py-1.5 text-xs rounded-xl bg-[#1F1F26] text-gray-300 hover:bg-[#2A2A33] transition">
+                                ${b.is_active ? 'تعطيل' : 'تفعيل'}
+                            </button>
+                            <button onclick="editBarberName(${b.id}, '${b.name}')" class="px-3 py-1.5 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition">
+                                تعديل
+                            </button>
+                        </div>
+                    `;
+                    barbersList.appendChild(div);
+                });
+            } catch (err) {
+                console.error('Error fetching barbers:', err);
+            }
+        }
+
+        async function fetchSettingsData() {
+            try {
+                const { data, error } = await supabase.from('settings').select('*').limit(1).single();
+                if (data) {
+                    currentSettings = data;
+                    document.getElementById('setting-open-time').value = data.open_time;
+                    document.getElementById('setting-close-time').value = data.close_time;
+                    document.getElementById('setting-slot-duration').value = data.slot_duration_minutes;
+                    document.getElementById('setting-price').value = data.default_price;
+                }
+            } catch (err) {
+                console.error('Error fetching settings:', err);
+            }
+        }
+
+        function formatTimeTo12h(time24) {
+            if (!time24) return '';
+            const [hStr, mStr] = time24.split(':');
+            let h = parseInt(hStr, 10);
+            const m = mStr || '00';
+            const period = h >= 12 ? 'مساءً' : 'ظهراً';
+            if (h === 0) h = 12;
+            else if (h > 12) h -= 12;
+            return `${h}:${m} ${period}`;
+        }
+
+        window.loadBookings = async function() {
+            const barberId = document.getElementById('filter-barber').value;
+            const dateVal = document.getElementById('filter-date').value;
+            const tbody = document.getElementById('bookings-table-body');
+
+            tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-400">جاري تحميل الحجوزات...</td></tr>';
+
+            try {
+                let query = supabase.from('bookings').select('*').order('booking_date', { ascending: true }).order('booking_time', { ascending: true });
+
+                if (barberId) query = query.eq('barber_id', barberId);
+                if (dateVal) query = query.eq('booking_date', dateVal);
+
+                const { data, error } = await query;
+                if (error) throw error;
+
+                tbody.innerHTML = '';
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-400">لا توجد حجوزات مطابقة</td></tr>';
+                    return;
+                }
+
+                data.forEach(b => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-[#1F1F26]/40 transition';
+
+                    let statusBadge = '';
+                    if (b.status === 'confirmed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold">مؤكد</span>';
+                    else if (b.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300">مكتمل</span>';
+                    else if (b.status === 'cancelled') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300">ملغي</span>';
+
+                    tr.innerHTML = `
+                        <td class="p-3.5 font-bold">${b.customer_name}</td>
+                        <td class="p-3.5 font-mono text-gray-400">${b.customer_phone}</td>
+                        <td class="p-3.5">${barbersMap[b.barber_id] || 'غير معروف'}</td>
+                        <td class="p-3.5">${b.booking_date} (${formatTimeTo12h(b.booking_time)})</td>
+                        <td class="p-3.5 font-bold text-gold">${b.price} د.أ</td>
+                        <td class="p-3.5">${statusBadge}</td>
+                        <td class="p-3.5 text-center space-x-1 space-x-reverse">
+                            <button onclick="updateBookingStatus(${b.id}, 'completed')" class="px-2.5 py-1.5 bg-green-950/80 border border-green-600/40 text-green-200 rounded-lg text-[10px] hover:bg-green-900 transition">إكمال</button>
+                            <button onclick="updateBookingStatus(${b.id}, 'cancelled')" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء</button>
+                            <button onclick="deleteBooking(${b.id})" class="px-2.5 py-1.5 bg-[#1F1F26] border border-[#2A2A33] text-gray-300 rounded-lg text-[10px] hover:bg-[#2A2A33] transition">حذف</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Error loading bookings:', err);
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-red-400">خطأ في التحميل: ${err.message || err}</td></tr>`;
+            }
+        };
+
+        window.updateBookingStatus = async function(id, status) {
+            try {
+                const { error } = await supabase.from('bookings').update({ status }).eq('id', id);
+                if (error) throw error;
+                loadBookings();
+            } catch (err) {
+                console.error('Error updating status:', err);
+                alert('حدث خطأ أثناء التحديث');
+            }
+        };
+
+        window.deleteBooking = async function(id) {
+            if (!confirm('هل أنت متأكد من حذف الحجز نهائياً؟')) return;
+            try {
+                const { error } = await supabase.from('bookings').delete().eq('id', id);
+                if (error) throw error;
+                loadBookings();
+            } catch (err) {
+                console.error('Error deleting booking:', err);
+                alert('حدث خطأ أثناء الحذف');
+            }
+        };
+
+        document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-barber-name').value.trim();
+            if (!name) return;
+
+            try {
+                const { error } = await supabase.from('barbers').insert([{ name, is_active: true }]);
+                if (error) throw error;
+                document.getElementById('new-barber-name').value = '';
+                fetchBarbersData();
+                alert('تمت إضافة الحلاق بنجاح');
+            } catch (err) {
+                console.error('Error adding barber:', err);
+                alert('حدث خطأ أثناء الإضافة');
+            }
+        });
+
+        window.toggleBarberStatus = async function(id, isActive) {
+            try {
+                const { error } = await supabase.from('barbers').update({ is_active: isActive }).eq('id', id);
+                if (error) throw error;
+                fetchBarbersData();
+            } catch (err) {
+                console.error('Error toggling barber:', err);
+                alert('حدث خطأ أثناء التحديث');
+            }
+        };
+
+        window.editBarberName = async function(id, oldName) {
+            const newName = prompt('أدخل الاسم الجديد للحلاق:', oldName);
+            if (!newName || newName.trim() === '') return;
+
+            try {
+                const { error } = await supabase.from('barbers').update({ name: newName.trim() }).eq('id', id);
+                if (error) throw error;
+                fetchBarbersData();
+            } catch (err) {
+                console.error('Error editing barber:', err);
+                alert('حدث خطأ أثناء التعديل');
+            }
+        };
+
+        document.getElementById('block-slot-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const barber_id = document.getElementById('block-barber').value;
+            const block_date = document.getElementById('block-date').value;
+            const block_time = document.getElementById('block-time').value;
+
+            try {
+                const { error } = await supabase.from('blocked_slots').insert([{ barber_id, block_date, block_time, reason: 'إغلاق من الإدارة' }]);
+                if (error) {
+                    if (error.code === '23505') alert('هذا الوقت مغلق مسبقاً');
+                    else throw error;
+                    return;
+                }
+                alert('تم إغلاق الوقت بنجاح');
+                loadBlockedSlots();
+            } catch (err) {
+                console.error('Error blocking slot:', err);
+                alert('حدث خطأ أثناء الإغلاق');
+            }
+        });
+
+        window.loadBlockedSlots = async function() {
+            const tbody = document.getElementById('blocked-table-body');
+            tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">جاري تحميل الأوقات المغلقة...</td></tr>';
+
+            try {
+                const { data, error } = await supabase.from('blocked_slots').select('*').order('block_date', { ascending: true });
+                if (error) throw error;
+
+                tbody.innerHTML = '';
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">لا توجد أوقات مغلقة حالياً</td></tr>';
+                    return;
+                }
+
+                data.forEach(b => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-[#1F1F26]/40 transition';
+                    tr.innerHTML = `
+                        <td class="p-3.5 font-bold">${barbersMap[b.barber_id] || 'غير معروف'}</td>
+                        <td class="p-3.5">${b.block_date}</td>
+                        <td class="p-3.5">${formatTimeTo12h(b.block_time)}</td>
+                        <td class="p-3.5 text-gray-400">${b.reason}</td>
+                        <td class="p-3.5 text-center">
+                            <button onclick="unblockSlot(${b.id})" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء الإغلاق</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Error loading blocked slots:', err);
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-red-400">خطأ في التحميل: ${err.message || err}</td></tr>`;
+            }
+        };
+
+        window.unblockSlot = async function(id) {
+            try {
+                const { error } = await supabase.from('blocked_slots').delete().eq('id', id);
+                if (error) throw error;
+                loadBlockedSlots();
+            } catch (err) {
+                console.error('Error unblocking:', err);
+                alert('حدث خطأ أثناء إلغاء الإغلاق');
+            }
+        };
+
+        document.getElementById('settings-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const open_time = document.getElementById('setting-open-time').value;
+            const close_time = document.getElementById('setting-close-time').value;
+            const slot_duration_minutes = parseInt(document.getElementById('setting-slot-duration').value, 10);
+            const default_price = parseFloat(document.getElementById('setting-price').value);
+            const new_pass = document.getElementById('setting-password').value.trim();
+
+            const updatePayload = { open_time, close_time, slot_duration_minutes, default_price };
+            if (new_pass) updatePayload.admin_password = new_pass;
+
+            try {
+                const { error } = await supabase.from('settings').update(updatePayload).eq('id', 1);
+                if (error) throw error;
+                alert('تم حفظ الإعدادات بنجاح');
+            } catch (err) {
+                console.error('Error saving settings:', err);
+                alert('حدث خطأ أثناء الحفظ');
+            }
+        });
+    </script>
+</body>
+</html>
