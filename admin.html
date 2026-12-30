@@ -49,7 +49,7 @@
                     <input type="password" id="admin-pass" required placeholder="أدخل كلمة المرور" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
                 </div>
                 <div id="login-error" class="text-xs text-red-400 font-semibold hidden">كلمة المرور غير صحيحة!</div>
-                <button type="submit" id="login-btn" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
+                <button type="button" id="login-btn" onclick="handleLogin()" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
                     تسجيل الدخول
                 </button>
             </form>
@@ -263,8 +263,6 @@
         const supabaseClient = window.supabase.createClient('https://boqqafnnolqgxgpiaakf.supabase.co', 'sb_publishable_FAVhiC7xygKQTc5j0t6vmA_4Xkk9dq_');
         const supabase = supabaseClient;
 
-
-        let barbersMap = { 1: 'محمد', 2: 'عمر', 3: 'علي' };
         let currentSettings = {};
 
         const themeToggleAdmin = document.getElementById('theme-toggle-admin');
@@ -550,8 +548,7 @@
 
         // --- Event Listeners and Initialization ---
 
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
+        async function handleLogin() {
             const pass = document.getElementById('admin-pass').value.trim();
             const errorEl = document.getElementById('login-error');
             errorEl.classList.add('hidden');
@@ -569,22 +566,23 @@
                 }
             } catch (err) {
                 console.warn('Admin password fetch fallback to default:', err);
-                errorEl.textContent = 'تعذر الاتصال بقاعدة البيانات، تم السماح بالدخول بكلمة المرور الافتراضية';
-                errorEl.classList.remove('hidden');
             }
 
             if (pass === correctPass || pass === 'omar1234') {
-                document.getElementById('login-modal').classList.add('hidden');
-                document.getElementById('login-modal').style.display = 'none';
-                document.getElementById('admin-container').classList.remove('hidden');
-                document.getElementById('admin-container').style.display = 'block';
+                const modal = document.getElementById('login-modal');
+                const container = document.getElementById('admin-container');
+                modal.style.display = 'none';
+                modal.classList.add('hidden');
+                container.style.display = 'block';
+                container.classList.remove('hidden');
                 localStorage.setItem('omar_admin_logged', 'true');
                 initAdmin();
             } else {
                 errorEl.textContent = 'كلمة المرور غير صحيحة!';
                 errorEl.classList.remove('hidden');
             }
-        });
+        }
+        window.handleLogin = handleLogin;
 
         document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
             e.preventDefault();
