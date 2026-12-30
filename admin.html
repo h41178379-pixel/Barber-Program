@@ -103,18 +103,21 @@
         </header>
 
         <!-- Navigation Tabs -->
-        <div class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 shadow-sm">
+        <div id="admin-nav-tabs" class="bg-[#141418] dark:bg-[#141418] bg-white border-b border-[#26262C] dark:border-[#26262C] border-gray-200 shadow-sm">
             <div class="container mx-auto px-4 sm:px-8 max-w-6xl flex gap-2 sm:gap-4 overflow-x-auto">
                 <button onclick="switchTab('bookings')" id="tab-btn-bookings" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-gold text-gold transition whitespace-nowrap">
                     📅 الحجوزات
                 </button>
-                <button onclick="switchTab('barbers')" id="tab-btn-barbers" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
-                    ✂️ الحلاقين
+                <button onclick="switchTab('services')" id="tab-btn-services" class="admin-only-tab py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                    🛠️ الخدمات والأسعار
                 </button>
-                <button onclick="switchTab('blocked')" id="tab-btn-blocked" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                <button onclick="switchTab('barbers')" id="tab-btn-barbers" class="admin-only-tab py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                    ✂️ الحلاقين / الموظفين
+                </button>
+                <button onclick="switchTab('blocked')" id="tab-btn-blocked" class="admin-only-tab py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
                     🚫 الأوقات المغلقة
                 </button>
-                <button onclick="switchTab('settings')" id="tab-btn-settings" class="py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                <button onclick="switchTab('settings')" id="tab-btn-settings" class="admin-only-tab py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
                     ⚙️ الإعدادات
                 </button>
             </div>
@@ -139,15 +142,15 @@
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-right text-xs">
-                            <thead class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-100 text-gray-400 border-b border-[#26262C] dark:border-[#26262C] border-gray-200">
+                            <thead id="bookings-table-head" class="bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-100 text-gray-400 border-b border-[#26262C] dark:border-[#26262C] border-gray-200">
                                 <tr>
                                     <th class="p-3">الزبون</th>
-                                    <th class="p-3">الهاتف</th>
-                                    <th class="p-3">الحلاق</th>
+                                    <th class="p-3 admin-only-col">الهاتف</th>
+                                    <th class="p-3 admin-only-col">الحلاق</th>
                                     <th class="p-3">التاريخ والوقت</th>
-                                    <th class="p-3">السعر</th>
-                                    <th class="p-3">الحالة</th>
-                                    <th class="p-3 text-center">الإجراءات</th>
+                                    <th class="p-3 admin-only-col">السعر</th>
+                                    <th class="p-3 admin-only-col">الحالة</th>
+                                    <th class="p-3 text-center admin-only-col">الإجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="bookings-table-body" class="divide-y divide-[#26262C] dark:divide-[#26262C] divide-gray-200">
@@ -158,20 +161,48 @@
                 </div>
             </div>
 
-            <!-- Tab 2: Barbers -->
-            <div id="tab-barbers" class="space-y-6 hidden">
+            <!-- Tab: Services & Prices -->
+            <div id="tab-services" class="space-y-6 hidden">
                 <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إضافة حلاق جديد</h2>
-                    <form id="add-barber-form" class="flex gap-3">
-                        <input type="text" id="new-barber-name" required placeholder="اسم الحلاق الجديد" class="flex-grow bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إضافة خدمة جديدة</h2>
+                    <form id="add-service-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="new-service-name" required placeholder="اسم الخدمة (مثال: راس فقط)" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                        <input type="number" step="0.5" min="0" id="new-service-price" required placeholder="السعر (بالدنانير)" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
                         <button type="submit" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-6 py-3 rounded-xl transition text-sm whitespace-nowrap shadow-md">
-                            إضافة حلاق
+                            إضافة خدمة
                         </button>
                     </form>
                 </div>
 
                 <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">قائمة الحلاقين</h2>
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-base sm:text-lg font-bold text-gold">الخدمات والأسعار الحالية</h2>
+                        <button onclick="fetchServicesData()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gold text-darkBg hover:bg-gold-light transition">تحديث</button>
+                    </div>
+                    <div id="services-list" class="space-y-3">
+                        <!-- Services list -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Barbers / Employees -->
+            <div id="tab-barbers" class="space-y-6 hidden">
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إضافة حلاق / موظف جديد</h2>
+                    <form id="add-barber-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="new-barber-name" required placeholder="اسم الموظف" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                        <input type="text" id="new-barber-password" required placeholder="كلمة السر الخاصة بالموظف" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                        <button type="submit" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-6 py-3 rounded-xl transition text-sm whitespace-nowrap shadow-md">
+                            إضافة موظف
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-base sm:text-lg font-bold text-gold">قائمة الحلاقين والموظفين</h2>
+                        <button onclick="fetchBarbersData()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gold text-darkBg hover:bg-gold-light transition">تحديث</button>
+                    </div>
                     <div id="barbers-list" class="space-y-3">
                         <!-- Barbers list -->
                     </div>
@@ -181,28 +212,23 @@
             <!-- Tab 3: Blocked Slots -->
             <div id="tab-blocked" class="space-y-6 hidden">
                 <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إغلاق وقت أو ساعة معينة</h2>
-                    <form id="block-slot-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <h2 class="text-base sm:text-lg font-bold text-gold mb-2">إغلاق أو فتح الأوقات بضغطة واحدة</h2>
+                    <p class="text-xs text-gray-400 mb-4">اختر الحلاق والتاريخ ثم اضغط مباشرة على الساعة لإغلاقها (أحمر) أو إعادة فتحها:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
                         <div>
                             <label class="block text-xs font-semibold mb-1 text-gray-300">الحلاق:</label>
-                            <select id="block-barber" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                            <select id="block-barber" onchange="renderAdminBlockSlots()" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white">
                                 <!-- Options -->
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold mb-1 text-gray-300">التاريخ:</label>
-                            <input type="date" id="block-date" dir="ltr" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                            <input type="date" id="block-date" dir="ltr" onchange="renderAdminBlockSlots()" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white">
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1 text-gray-300">الوقت:</label>
-                            <input type="time" id="block-time" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
-                        </div>
-                        <div class="flex items-end">
-                            <button type="submit" class="w-full bg-red-950/80 border border-red-600/50 hover:bg-red-900 text-red-200 font-bold p-3 rounded-xl transition text-sm">
-                                إغلاق الوقت
-                            </button>
-                        </div>
-                    </form>
+                    </div>
+                    <div id="admin-block-slots-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 max-h-[280px] overflow-y-auto pr-1">
+                        <!-- Clickable hour buttons rendered here -->
+                    </div>
                 </div>
 
                 <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
@@ -281,6 +307,9 @@
 
         let barbersMap = { 1: 'محمد', 2: 'عمر', 3: 'علي' };
         let currentSettings = {};
+        let currentUserRole = localStorage.getItem('omar_user_role') || 'admin';
+        let currentBarberId = localStorage.getItem('omar_barber_id') || null;
+        let currentBarberName = localStorage.getItem('omar_barber_name') || '';
 
         const themeToggleAdmin = document.getElementById('theme-toggle-admin');
         const toggleThumbAdmin = document.getElementById('toggle-thumb-admin');
@@ -310,86 +339,217 @@
             updateAdminThemeIcon();
         });
 
+        function applyRoleUI() {
+            const isEmployee = currentUserRole === 'barber';
+            document.querySelectorAll('.admin-only-tab').forEach(el => {
+                el.style.display = isEmployee ? 'none' : '';
+            });
+            document.querySelectorAll('.admin-only-col').forEach(el => {
+                el.style.display = isEmployee ? 'none' : '';
+            });
+            const filterBarber = document.getElementById('filter-barber');
+            if (filterBarber) filterBarber.style.display = isEmployee ? 'none' : '';
+            const subtitle = document.querySelector('header p');
+            if (subtitle) {
+                subtitle.textContent = isEmployee
+                    ? `مواعيدي الخاصة — ${currentBarberName || 'موظف'}`
+                    : 'إدارة الحجوزات والحلاقين والخدمات والإعدادات';
+            }
+            if (isEmployee) switchTab('bookings');
+        }
+
         async function initAdmin() {
+            applyRoleUI();
+            const blockDateInput = document.getElementById('block-date');
+            if (blockDateInput && !blockDateInput.value) {
+                blockDateInput.value = new Date().toISOString().split('T')[0];
+            }
             await fetchBarbersData();
-            await fetchSettingsData();
+            if (currentUserRole === 'admin') {
+                await fetchSettingsData();
+                fetchServicesData();
+                loadBlockedSlots();
+            }
             loadBookings();
-            loadBlockedSlots();
         }
 
         function logoutAdmin() {
             localStorage.removeItem('omar_admin_logged');
+            localStorage.removeItem('omar_user_role');
+            localStorage.removeItem('omar_barber_id');
+            localStorage.removeItem('omar_barber_name');
             location.reload();
         }
         window.logoutAdmin = logoutAdmin;
 
         function switchTab(tabName) {
-            ['bookings', 'barbers', 'blocked', 'settings'].forEach(t => {
-                document.getElementById(`tab-${t}`).classList.add('hidden');
-                document.getElementById(`tab-btn-${t}`).classList.remove('border-gold', 'text-gold');
-                document.getElementById(`tab-btn-${t}`).classList.add('border-transparent', 'text-gray-400');
+            ['bookings', 'services', 'barbers', 'blocked', 'settings'].forEach(t => {
+                const panel = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (panel) panel.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('border-gold', 'text-gold');
+                    btn.classList.add('border-transparent', 'text-gray-400');
+                }
             });
 
-            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-            document.getElementById(`tab-btn-${tabName}`).classList.add('border-gold', 'text-gold');
-            document.getElementById(`tab-btn-${tabName}`).classList.remove('border-transparent', 'text-gray-400');
+            const activePanel = document.getElementById(`tab-${tabName}`);
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activePanel) activePanel.classList.remove('hidden');
+            if (activeBtn) {
+                activeBtn.classList.add('border-gold', 'text-gold');
+                activeBtn.classList.remove('border-transparent', 'text-gray-400');
+            }
+            if (tabName === 'services') fetchServicesData();
+            if (tabName === 'barbers') fetchBarbersData();
+            if (tabName === 'blocked') { loadBlockedSlots(); renderAdminBlockSlots(); }
         }
         window.switchTab = switchTab;
 
-        async function fetchBarbersData() {
+        async function fetchServicesData() {
+            const list = document.getElementById('services-list');
+            if (!list) return;
+            list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">جاري تحميل الخدمات...</p>';
             try {
-                if (!supabaseClient) return;
-                const { data, error } = await supabaseClient.from('barbers').select('*');
+                if (!supabaseClient) throw new Error('لا يوجد اتصال بقاعدة البيانات');
+                const { data, error } = await supabaseClient.from('services').select('*').order('id', { ascending: true });
+                if (error) throw error;
+                list.innerHTML = '';
+                if (!data || data.length === 0) {
+                    list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">لا توجد خدمات مضافة حالياً. أضف خدمة من النموذج أعلاه.</p>';
+                    return;
+                }
+                data.forEach(s => {
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3.5 bg-[#0B0B0D] border border-[#26262C] rounded-xl';
+                    row.innerHTML = `
+                        <div class="font-bold text-sm text-white">${s.name}</div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <input type="number" step="0.5" min="0" id="svc-price-${s.id}" value="${s.price}" class="w-28 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-xs text-white text-center focus:ring-2 focus:ring-gold focus:outline-none">
+                            <span class="text-xs text-gray-400">د.أ</span>
+                            <button onclick="updateServicePrice(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition whitespace-nowrap">حفظ السعر</button>
+                            <button onclick="deleteService(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-red-950/80 border border-red-600/40 text-red-200 hover:bg-red-900 transition whitespace-nowrap">حذف</button>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+            } catch (err) {
+                console.error('Error fetching services:', err);
+                list.innerHTML = `<p class="text-xs text-red-400 text-center py-4">خطأ في تحميل الخدمات: ${err.message || err}</p>`;
+            }
+        }
+        window.fetchServicesData = fetchServicesData;
+
+        async function updateServicePrice(id) {
+            const val = parseFloat(document.getElementById(`svc-price-${id}`).value);
+            if (isNaN(val) || val < 0) {
+                alert('الرجاء إدخال سعر صحيح');
+                return;
+            }
+            try {
+                const { error } = await supabaseClient.from('services').update({ price: val }).eq('id', id);
+                if (error) throw error;
+                alert('تم تحديث السعر بنجاح!');
+            } catch (err) {
+                alert('خطأ في تحديث السعر: ' + (err.message || err));
+            }
+        }
+        window.updateServicePrice = updateServicePrice;
+
+        async function deleteService(id) {
+            if (!confirm('هل أنت متأكد من حذف هذه الخدمة؟')) return;
+            try {
+                const { error } = await supabaseClient.from('services').delete().eq('id', id);
+                if (error) throw error;
+                fetchServicesData();
+            } catch (err) {
+                alert('خطأ في حذف الخدمة: ' + (err.message || err));
+            }
+        }
+        window.deleteService = deleteService;
+
+        async function fetchBarbersData() {
+            const barbersList = document.getElementById('barbers-list');
+            if (barbersList) barbersList.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">جاري تحميل الحلاقين...</p>';
+            try {
+                if (!supabaseClient) throw new Error('لا يوجد اتصال بقاعدة البيانات');
+                const { data, error } = await supabaseClient.from('barbers').select('*').order('id', { ascending: true });
                 if (error) throw error;
 
                 if (data && data.length > 0) {
                     barbersMap = {};
                     const filterBarber = document.getElementById('filter-barber');
                     const blockBarber = document.getElementById('block-barber');
-                    const barbersList = document.getElementById('barbers-list');
 
-                    filterBarber.innerHTML = '<option value="">كل الحلاقين</option>';
-                    blockBarber.innerHTML = '';
-                    barbersList.innerHTML = '';
+                    if (filterBarber) filterBarber.innerHTML = '<option value="">كل الحلاقين</option>';
+                    if (blockBarber) blockBarber.innerHTML = '';
+                    if (barbersList) barbersList.innerHTML = '';
 
                     data.forEach(b => {
                         barbersMap[b.id] = b.name;
 
-                        const opt1 = document.createElement('option');
-                        opt1.value = b.id;
-                        opt1.textContent = b.name;
-                        filterBarber.appendChild(opt1);
+                        if (filterBarber) {
+                            const opt1 = document.createElement('option');
+                            opt1.value = b.id;
+                            opt1.textContent = b.name;
+                            filterBarber.appendChild(opt1);
+                        }
 
-                        const opt2 = document.createElement('option');
-                        opt2.value = b.id;
-                        opt2.textContent = b.name;
-                        blockBarber.appendChild(opt2);
+                        if (blockBarber) {
+                            const opt2 = document.createElement('option');
+                            opt2.value = b.id;
+                            opt2.textContent = b.name;
+                            blockBarber.appendChild(opt2);
+                        }
 
-                        const div = document.createElement('div');
-                        div.className = 'flex justify-between items-center p-3.5 bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-xl';
-                        div.innerHTML = `
-                            <div class="flex items-center gap-3">
-                                <span class="font-bold text-sm">${b.name}</span>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] ${b.is_active ? 'bg-gold/10 border border-gold/30 text-gold' : 'bg-red-950/80 border border-red-600/40 text-red-300'}">
-                                    ${b.is_active ? 'نشط' : 'معطل'}
-                                </span>
-                            </div>
-                            <div class="flex gap-2">
-                                <button onclick="toggleBarberStatus(${b.id}, ${!b.is_active})" class="px-3 py-1.5 text-xs rounded-xl bg-[#1F1F26] text-gray-300 hover:bg-[#2A2A33] transition">
-                                    ${b.is_active ? 'تعطيل' : 'تفعيل'}
-                                </button>
-                                <button onclick="editBarberName(${b.id}, '${b.name}')" class="px-3 py-1.5 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition">
-                                    تعديل
-                                </button>
-                            </div>
-                        `;
-                        barbersList.appendChild(div);
+                        if (barbersList) {
+                            const div = document.createElement('div');
+                            div.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3.5 bg-[#0B0B0D] border border-[#26262C] rounded-xl';
+                            div.innerHTML = `
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <span class="font-bold text-sm text-white">${b.name}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] ${b.is_active !== false ? 'bg-gold/10 border border-gold/30 text-gold' : 'bg-red-950/80 border border-red-600/40 text-red-300'}">
+                                        ${b.is_active !== false ? 'نشط' : 'معطل'}
+                                    </span>
+                                    <span class="text-xs text-gray-400">كلمة السر: <strong class="text-gold font-mono">${b.password || 'غير محددة'}</strong></span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="toggleBarberStatus(${b.id}, ${b.is_active === false})" class="px-3 py-1.5 text-xs rounded-xl bg-[#1F1F26] text-gray-300 hover:bg-[#2A2A33] transition">
+                                        ${b.is_active !== false ? 'تعطيل' : 'تفعيل'}
+                                    </button>
+                                    <button onclick="editBarberName(${b.id}, '${b.name}')" class="px-3 py-1.5 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition">
+                                        تعديل
+                                    </button>
+                                    <button onclick="deleteBarber(${b.id})" class="px-3 py-1.5 text-xs rounded-xl bg-red-950/80 border border-red-600/40 text-red-200 hover:bg-red-900 transition">
+                                        حذف
+                                    </button>
+                                </div>
+                            `;
+                            barbersList.appendChild(div);
+                        }
                     });
+                    if (currentUserRole === 'admin') renderAdminBlockSlots();
+                } else if (barbersList) {
+                    barbersList.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">لا يوجد حلاقون أو موظفون مضافون حالياً.</p>';
                 }
             } catch (err) {
                 console.error('Error fetching barbers:', err);
+                if (barbersList) barbersList.innerHTML = `<p class="text-xs text-red-400 text-center py-4">خطأ في تحميل الحلاقين: ${err.message || err}</p>`;
             }
         }
+        window.fetchBarbersData = fetchBarbersData;
+
+        async function deleteBarber(id) {
+            if (!confirm('هل أنت متأكد من حذف هذا الموظف؟')) return;
+            try {
+                const { error } = await supabaseClient.from('barbers').delete().eq('id', id);
+                if (error) throw error;
+                fetchBarbersData();
+            } catch (err) {
+                alert('خطأ في حذف الموظف: ' + (err.message || err));
+            }
+        }
+        window.deleteBarber = deleteBarber;
 
         async function fetchSettingsData() {
             try {
@@ -433,7 +593,11 @@
 
                 let query = supabaseClient.from('bookings').select('*').order('booking_date', { ascending: true }).order('booking_time', { ascending: true });
 
-                if (barberId) query = query.eq('barber_id', barberId);
+                if (currentUserRole === 'barber' && currentBarberId) {
+                    query = query.eq('barber_id', currentBarberId).neq('status', 'cancelled');
+                } else if (barberId) {
+                    query = query.eq('barber_id', barberId);
+                }
                 if (dateVal) query = query.eq('booking_date', dateVal);
 
                 const { data, error } = await query;
@@ -445,29 +609,37 @@
                     return;
                 }
 
+                const isEmployee = currentUserRole === 'barber';
                 data.forEach(b => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-[#1F1F26]/40 transition';
 
-                    let statusBadge = '';
-                    if (b.status === 'confirmed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold">مؤكد</span>';
-                    else if (b.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300">مكتمل</span>';
-                    else if (b.status === 'cancelled') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300">ملغي</span>';
+                    if (isEmployee) {
+                        tr.innerHTML = `
+                            <td class="p-3.5 font-bold">${b.customer_name}</td>
+                            <td class="p-3.5 font-bold text-gold">${b.booking_date} — ${formatTimeTo12h(b.booking_time)}</td>
+                        `;
+                    } else {
+                        let statusBadge = '';
+                        if (b.status === 'confirmed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold">مؤكد</span>';
+                        else if (b.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300">مكتمل</span>';
+                        else if (b.status === 'cancelled') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300">ملغي</span>';
 
-                    tr.innerHTML = `
-                        <td class="p-3.5 font-bold">${b.customer_name}</td>
-                        <td class="p-3.5 font-mono text-gray-400">${b.customer_phone}</td>
-                        <td class="p-3.5">${barbersMap[b.barber_id] || 'غير معروف'}</td>
-                        <td class="p-3.5">${b.booking_date} (${formatTimeTo12h(b.booking_time)})</td>
-                        <td class="p-3.5 font-bold text-gold">${b.price} د.أ</td>
-                        <td class="p-3.5">${statusBadge}</td>
-                        <td class="p-3.5 text-center space-x-1 space-x-reverse">
-                            <button onclick="updateBookingStatus(${b.id}, 'confirmed')" class="px-2.5 py-1.5 bg-gold/10 border border-gold/40 text-gold rounded-lg text-[10px] hover:bg-gold/20 transition">تأكيد</button>
-                            <button onclick="updateBookingStatus(${b.id}, 'completed')" class="px-2.5 py-1.5 bg-green-950/80 border border-green-600/40 text-green-200 rounded-lg text-[10px] hover:bg-green-900 transition">إكمال</button>
-                            <button onclick="updateBookingStatus(${b.id}, 'cancelled')" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء</button>
-                            <button onclick="deleteBooking(${b.id})" class="px-2.5 py-1.5 bg-[#1F1F26] border border-[#2A2A33] text-gray-300 rounded-lg text-[10px] hover:bg-[#2A2A33] transition">حذف</button>
-                        </td>
-                    `;
+                        tr.innerHTML = `
+                            <td class="p-3.5 font-bold">${b.customer_name}</td>
+                            <td class="p-3.5 font-mono text-gray-400">${b.customer_phone}</td>
+                            <td class="p-3.5">${barbersMap[b.barber_id] || 'غير معروف'}</td>
+                            <td class="p-3.5">${b.booking_date} (${formatTimeTo12h(b.booking_time)})</td>
+                            <td class="p-3.5 font-bold text-gold">${b.price} د.أ</td>
+                            <td class="p-3.5">${statusBadge}</td>
+                            <td class="p-3.5 text-center space-x-1 space-x-reverse">
+                                <button onclick="updateBookingStatus(${b.id}, 'confirmed')" class="px-2.5 py-1.5 bg-gold/10 border border-gold/40 text-gold rounded-lg text-[10px] hover:bg-gold/20 transition">تأكيد</button>
+                                <button onclick="updateBookingStatus(${b.id}, 'completed')" class="px-2.5 py-1.5 bg-green-950/80 border border-green-600/40 text-green-200 rounded-lg text-[10px] hover:bg-green-900 transition">إكمال</button>
+                                <button onclick="updateBookingStatus(${b.id}, 'cancelled')" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء</button>
+                                <button onclick="deleteBooking(${b.id})" class="px-2.5 py-1.5 bg-[#1F1F26] border border-[#2A2A33] text-gray-300 rounded-lg text-[10px] hover:bg-[#2A2A33] transition">حذف</button>
+                            </td>
+                        `;
+                    }
                     tbody.appendChild(tr);
                 });
             } catch (err) {
@@ -529,12 +701,71 @@
         }
         window.editBarberName = editBarberName;
 
+        async function renderAdminBlockSlots() {
+            const grid = document.getElementById('admin-block-slots-grid');
+            const barberId = document.getElementById('block-barber')?.value;
+            const blockDate = document.getElementById('block-date')?.value;
+            if (!grid || !barberId || !blockDate) return;
+
+            grid.innerHTML = '<div class="col-span-full text-center py-4 text-xs text-gray-400">جاري تحميل الساعات...</div>';
+
+            let blockedMap = {};
+            try {
+                if (supabaseClient) {
+                    const { data, error } = await supabaseClient
+                        .from('blocked_slots')
+                        .select('id, block_time')
+                        .eq('barber_id', barberId)
+                        .eq('block_date', blockDate);
+                    if (error) throw error;
+                    if (data) data.forEach(b => { blockedMap[b.block_time.substring(0, 5)] = b.id; });
+                }
+            } catch (err) {
+                grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-red-400">خطأ في تحميل الساعات: ${err.message || err}</div>`;
+                return;
+            }
+
+            grid.innerHTML = '';
+            for (let m = 15 * 60; m < 24 * 60; m += 30) {
+                const hrs = Math.floor(m / 60);
+                const mins = m % 60;
+                const timeStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+                const blockedId = blockedMap[timeStr];
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                if (blockedId) {
+                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-500 bg-red-600/25 text-red-100 hover:bg-red-600/40 transition flex flex-col items-center justify-center gap-1';
+                    btn.innerHTML = `<span>${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">مغلق (اضغط للفتح)</span>`;
+                    btn.onclick = async () => {
+                        await unblockSlot(blockedId);
+                        renderAdminBlockSlots();
+                    };
+                } else {
+                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-[#26262C] bg-[#0B0B0D] text-white hover:border-gold hover:bg-gold/10 transition flex flex-col items-center justify-center gap-1';
+                    btn.innerHTML = `<span>${formatTimeTo12h(timeStr)}</span><span class="text-[10px] text-gold">مفتوح (اضغط للإغلاق)</span>`;
+                    btn.onclick = async () => {
+                        try {
+                            const { error } = await supabaseClient.from('blocked_slots').insert([{ barber_id: barberId, block_date: blockDate, block_time: timeStr, reason: 'إغلاق من الإدارة' }]);
+                            if (error) throw error;
+                            loadBlockedSlots();
+                            renderAdminBlockSlots();
+                        } catch (err) {
+                            alert('خطأ في إغلاق الوقت: ' + (err.message || err));
+                        }
+                    };
+                }
+                grid.appendChild(btn);
+            }
+        }
+        window.renderAdminBlockSlots = renderAdminBlockSlots;
+
         async function loadBlockedSlots() {
             const tbody = document.getElementById('blocked-table-body');
             tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">جاري تحميل الأوقات المغلقة...</td></tr>';
 
             try {
-                if (!supabaseClient) return;
+                if (!supabaseClient) throw new Error('لا يوجد اتصال بقاعدة البيانات');
                 const { data, error } = await supabaseClient.from('blocked_slots').select('*').order('block_date', { ascending: true });
                 if (error) throw error;
 
@@ -551,7 +782,7 @@
                         <td class="p-3.5 font-bold">${barbersMap[b.barber_id] || 'غير معروف'}</td>
                         <td class="p-3.5">${b.block_date}</td>
                         <td class="p-3.5">${formatTimeTo12h(b.block_time)}</td>
-                        <td class="p-3.5 text-gray-400">${b.reason}</td>
+                        <td class="p-3.5 text-gray-400">${b.reason || 'إغلاق من الإدارة'}</td>
                         <td class="p-3.5 text-center">
                             <button onclick="unblockSlot(${b.id})" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء الإغلاق</button>
                         </td>
@@ -560,6 +791,7 @@
                 });
             } catch (err) {
                 console.error('Error loading blocked slots:', err);
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-red-400">خطأ في تحميل الأوقات المغلقة: ${err.message || err}</td></tr>`;
             }
         }
         window.loadBlockedSlots = loadBlockedSlots;
@@ -569,9 +801,10 @@
                 const { error } = await supabaseClient.from('blocked_slots').delete().eq('id', id);
                 if (error) throw error;
                 loadBlockedSlots();
+                renderAdminBlockSlots();
             } catch (err) {
                 console.error('Error unblocking:', err);
-                alert('حدث خطأ أثناء إلغاء الإغلاق');
+                alert('حدث خطأ أثناء إلغاء الإغلاق: ' + (err.message || err));
             }
         }
         window.unblockSlot = unblockSlot;
@@ -599,19 +832,60 @@
                 console.warn('Admin password fetch fallback to default:', err);
             }
 
+            const loginModal = document.getElementById('login-modal');
+            const adminContainer = document.getElementById('admin-container');
+
             if (pass === correctPass || pass === 'omar1234') {
-                const loginModal = document.getElementById('login-modal');
-                const adminContainer = document.getElementById('admin-container');
+                currentUserRole = 'admin';
+                currentBarberId = null;
+                currentBarberName = '';
+                localStorage.setItem('omar_user_role', 'admin');
+                localStorage.removeItem('omar_barber_id');
+                localStorage.removeItem('omar_barber_name');
+                localStorage.setItem('omar_admin_logged', 'true');
                 loginModal.classList.add('hidden');
                 loginModal.style.display = 'none';
                 adminContainer.classList.remove('hidden');
                 adminContainer.style.display = 'block';
-                localStorage.setItem('omar_admin_logged', 'true');
                 initAdmin();
-            } else {
-                errorEl.textContent = 'كلمة المرور غير صحيحة!';
-                errorEl.classList.remove('hidden');
+                return;
             }
+
+            // Check employee password in barbers table
+            try {
+                if (supabaseClient) {
+                    const { data: barberMatch, error: bErr } = await supabaseClient
+                        .from('barbers')
+                        .select('id, name, password, role')
+                        .eq('password', pass)
+                        .limit(1)
+                        .maybeSingle();
+
+                    if (bErr) throw bErr;
+                    if (barberMatch) {
+                        currentUserRole = 'barber';
+                        currentBarberId = String(barberMatch.id);
+                        currentBarberName = barberMatch.name;
+                        localStorage.setItem('omar_user_role', 'barber');
+                        localStorage.setItem('omar_barber_id', currentBarberId);
+                        localStorage.setItem('omar_barber_name', currentBarberName);
+                        localStorage.setItem('omar_admin_logged', 'true');
+                        loginModal.classList.add('hidden');
+                        loginModal.style.display = 'none';
+                        adminContainer.classList.remove('hidden');
+                        adminContainer.style.display = 'block';
+                        initAdmin();
+                        return;
+                    }
+                }
+            } catch (err) {
+                errorEl.textContent = 'خطأ في التحقق من كلمة السر: ' + (err.message || err);
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            errorEl.textContent = 'كلمة المرور غير صحيحة!';
+            errorEl.classList.remove('hidden');
         }
         window.handleAdminLogin = handleAdminLogin;
 
@@ -620,41 +894,40 @@
             await handleAdminLogin(e);
         });
 
-        document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
+        document.getElementById('add-service-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const name = document.getElementById('new-barber-name').value.trim();
-            if (!name) return;
+            const name = document.getElementById('new-service-name').value.trim();
+            const price = parseFloat(document.getElementById('new-service-price').value);
+            if (!name || isNaN(price)) return;
 
             try {
-                const { error } = await supabaseClient.from('barbers').insert([{ name, is_active: true }]);
+                const { error } = await supabaseClient.from('services').insert([{ name, price }]);
                 if (error) throw error;
-                document.getElementById('new-barber-name').value = '';
-                fetchBarbersData();
-                alert('تمت إضافة الحلاق بنجاح');
+                document.getElementById('new-service-name').value = '';
+                document.getElementById('new-service-price').value = '';
+                fetchServicesData();
+                alert('تمت إضافة الخدمة بنجاح');
             } catch (err) {
-                console.error('Error adding barber:', err);
-                alert('حدث خطأ أثناء الإضافة');
+                alert('خطأ في إضافة الخدمة: ' + (err.message || err));
             }
         });
 
-        document.getElementById('block-slot-form').addEventListener('submit', async (e) => {
+        document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const barber_id = document.getElementById('block-barber').value;
-            const block_date = document.getElementById('block-date').value;
-            const block_time = document.getElementById('block-time').value;
+            const name = document.getElementById('new-barber-name').value.trim();
+            const password = document.getElementById('new-barber-password').value.trim();
+            if (!name || !password) return;
 
             try {
-                const { error } = await supabaseClient.from('blocked_slots').insert([{ barber_id, block_date, block_time, reason: 'إغلاق من الإدارة' }]);
-                if (error) {
-                    if (error.code === '23505') alert('هذا الوقت مغلق مسبقاً');
-                    else throw error;
-                    return;
-                }
-                alert('تم إغلاق الوقت بنجاح');
-                loadBlockedSlots();
+                const { error } = await supabaseClient.from('barbers').insert([{ name, password, role: 'barber', is_active: true }]);
+                if (error) throw error;
+                document.getElementById('new-barber-name').value = '';
+                document.getElementById('new-barber-password').value = '';
+                fetchBarbersData();
+                alert('تمت إضافة الموظف بنجاح');
             } catch (err) {
-                console.error('Error blocking slot:', err);
-                alert('حدث خطأ أثناء الإغلاق');
+                console.error('Error adding barber:', err);
+                alert('خطأ في إضافة الموظف: ' + (err.message || err));
             }
         });
 

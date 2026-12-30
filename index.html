@@ -368,6 +368,20 @@
                                 barberSelect.appendChild(opt);
                             });
                         }
+
+                        const { data: svcData } = await supabaseClient.from('services').select('*').order('id', { ascending: true });
+                        if (svcData && svcData.length > 0) {
+                            const serviceSelect = document.getElementById('service-select');
+                            serviceSelect.innerHTML = '';
+                            svcData.forEach(svc => {
+                                const opt = document.createElement('option');
+                                opt.value = svc.price;
+                                opt.setAttribute('data-name', svc.name);
+                                opt.textContent = `${svc.name} — ${svc.price} ${Number(svc.price) === 2 ? 'دينار' : 'دنانير'}`;
+                                serviceSelect.appendChild(opt);
+                            });
+                            updateServicePriceUI();
+                        }
                     })();
 
                     await Promise.race([fetchPromise, timeoutPromise]);
