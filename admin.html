@@ -52,6 +52,8 @@
         html:not(.dark) .admin-slot-booked { background-color: #FEF3C7 !important; border-color: #F59E0B !important; color: #92400E !important; }
         /* Light mode confirm button & expired row */
         html:not(.dark) .btn-confirm { background-color: #D4AF37 !important; color: #0B0B0D !important; border-color: #B48A1E !important; font-weight: 800 !important; }
+        html:not(.dark) .badge-confirmed { background-color: #D4AF37 !important; color: #0B0B0D !important; border-color: #B48A1E !important; font-weight: 800 !important; }
+        html:not(.dark) tbody tr:not(.row-expired):hover { background-color: #F8FAFC !important; }
         html:not(.dark) tr.row-expired { background-color: #FEE2E2 !important; color: #111827 !important; }
         html:not(.dark) tr.row-expired td { color: #111827 !important; }
         /* Light mode crisp text & input readability */
@@ -437,7 +439,10 @@
                 btnEl.classList.add('bg-gold', 'text-darkBg', 'border-gold');
             }
             const dateInput = document.getElementById('filter-date');
-            if (type !== 'custom' && dateInput) dateInput.value = '';
+            if (dateInput) {
+                if (type === 'tomorrow') dateInput.value = getLocalDateString(1);
+                else if (type !== 'custom') dateInput.value = getLocalDateString(0);
+            }
             loadBookings();
         }
         window.setBookingDateFilter = setBookingDateFilter;
@@ -806,7 +811,7 @@
 
                     let statusBadge = '';
                     if (isExpired) statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-600 border border-red-400 text-white font-bold whitespace-nowrap">انتهى / راح وقته</span>';
-                    else if (b.status === 'confirmed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold whitespace-nowrap">مؤكد</span>';
+                    else if (b.status === 'confirmed') statusBadge = '<span class="badge-confirmed px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold font-bold whitespace-nowrap">مؤكد</span>';
                     else if (b.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300 whitespace-nowrap">مكتمل</span>';
                     else if (b.status === 'cancelled') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300 whitespace-nowrap">ملغي</span>';
 

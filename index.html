@@ -73,7 +73,7 @@
     <!-- Header -->
     <header class="bg-[#141418] dark:bg-[#141418] border-b border-[#26262C] dark:border-[#26262C] py-4 px-4 sm:px-8 shadow-lg sticky top-0 z-50">
         <div class="w-full max-w-full px-2 sm:px-8 mx-auto flex flex-wrap justify-between items-center gap-3">
-            <div class="flex items-center gap-3">
+            <a href="#booking-section" class="flex items-center gap-3 cursor-pointer">
                 <div class="w-10 h-10 rounded-xl bg-[#0B0B0D] border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shadow-md">
                     <!-- Gold SVG Scissors Logo -->
                     <svg class="w-5 h-5 text-[#D4AF37]" fill="none" stroke="#D4AF37" viewBox="0 0 24 24">
@@ -84,12 +84,12 @@
                     <h1 class="text-xl sm:text-2xl font-black text-gold tracking-wide">صالون عمر</h1>
                     <p class="text-xs text-gray-400">نظام حجز المواعيد الاحترافي</p>
                 </div>
-            </div>
+            </a>
             <!-- Quick Navbar Links -->
             <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-center border-t lg:border-t-0 border-[#26262C] pt-2.5 lg:pt-0">
-                <a href="#booking-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">الحجز</a>
-                <a href="#slots-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">الأوقات</a>
-                <a href="#my-booking-section" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-300 hover:text-gold hover:bg-gold/10 transition">حجزي</a>
+                <a href="#booking-section" class="text-base sm:text-lg font-bold px-3.5 py-2 rounded-xl text-gray-300 hover:text-gold hover:bg-[#D4AF37]/15 transition">الحجز</a>
+                <a href="#slots-section" class="text-base sm:text-lg font-bold px-3.5 py-2 rounded-xl text-gray-300 hover:text-gold hover:bg-[#D4AF37]/15 transition">الأوقات</a>
+                <a href="#my-booking-section" class="text-base sm:text-lg font-bold px-3.5 py-2 rounded-xl text-gray-300 hover:text-gold hover:bg-[#D4AF37]/15 transition">حجزي</a>
             </nav>
             <div class="flex items-center gap-4 order-2 lg:order-3">
                 <!-- Pill Toggle Switch for Dark/Light Mode -->
@@ -118,8 +118,8 @@
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-2">اختر الحلاق:</label>
-                    <select id="barber-select" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3.5 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none transition">
+                    <label class="block text-base font-bold text-gold mb-2">✂️ اختر الحلاق:</label>
+                    <select id="barber-select" class="w-full min-h-[52px] px-4 rounded-xl text-base font-semibold bg-[#0B0B0D] border-2 border-[#D4AF37]/60 focus:border-[#D4AF37] hover:border-[#D4AF37] shadow-md shadow-[#D4AF37]/10 text-white focus:outline-none transition">
                         <option value="2">عمر (المدير)</option>
                         <option value="1">محمد</option>
                         <option value="3">علي</option>
@@ -127,8 +127,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-2">نوع الخدمة:</label>
-                    <select id="service-select" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3.5 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none transition">
+                    <label class="block text-base font-bold text-gold mb-2">⭐ نوع الخدمة:</label>
+                    <select id="service-select" class="w-full min-h-[52px] px-4 rounded-xl text-base font-semibold bg-[#0B0B0D] border-2 border-[#D4AF37]/60 focus:border-[#D4AF37] hover:border-[#D4AF37] shadow-md shadow-[#D4AF37]/10 text-white focus:outline-none transition">
                         <option value="3" data-name="راس فقط">راس فقط — 3 دنانير</option>
                         <option value="2" data-name="لحية فقط">لحية فقط — 2 دينار</option>
                         <option value="5" data-name="لحية وراس">لحية وراس — 5 دنانير</option>
