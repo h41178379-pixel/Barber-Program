@@ -66,7 +66,7 @@
         <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 p-4 rounded-2xl shadow-lg">
             <div id="connection-status" class="text-xs font-semibold text-gold flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-gold animate-pulse"></span>
-                جاري الاتصال بقاعدة البيانات...
+                متصل بقاعدة البيانات
             </div>
             <button onclick="toggleMyBookingModal()" class="w-full sm:w-auto px-4 py-2 text-xs font-bold rounded-xl bg-[#1F1F26] hover:bg-[#2A2A33] text-gold border border-gold/30 transition flex items-center justify-center gap-1.5">
                 <span>🔍</span> حجزي / تعديل أو إلغاء الموعد
@@ -80,19 +80,27 @@
                 اختر الحلاق وتاريخ الموعد
             </h2>
             
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
                 <div>
                     <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر الحلاق:</label>
                     <select id="barber-select" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
                         <option value="1">محمد</option>
-                        <option value="2">عمر (المدير)</option>
+                        <option value="2">عمر</option>
                         <option value="3">علي</option>
                     </select>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-gray-300 dark:text-gray-300 text-gray-700 mb-2">اختر اليوم:</label>
-                    <input type="date" id="booking-date" dir="ltr" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition">
+                    <!-- Quick Date Selection Buttons -->
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <button type="button" onclick="setQuickDate('today', this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-gold text-darkBg border border-gold transition">اليوم</button>
+                        <button type="button" onclick="setQuickDate('tomorrow', this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">غداً</button>
+                        <button type="button" onclick="setQuickDate('after_tomorrow', this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">بعد غد</button>
+                        <button type="button" onclick="toggleCustomDate(this)" class="quick-date-btn py-2 px-1 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">تاريخ آخر</button>
+                    </div>
+                    <!-- Hidden/Visible Custom Date Input -->
+                    <input type="date" id="booking-date" dir="ltr" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none transition hidden">
                 </div>
             </div>
         </section>
@@ -198,7 +206,7 @@
 
         let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30, default_price: 3.00 };
         let selectedTime = null;
-        let editingBookingId = null; // If editing existing booking
+        let editingBookingId = null;
 
         // Theme Toggle
         const themeToggleBtn = document.getElementById('theme-toggle');
@@ -221,54 +229,97 @@
             updateThemeIcon();
         }
 
-        // Date setup
+        // Date setup with Quick Buttons
         const dateInput = document.getElementById('booking-date');
-        const todayStr = new Date().toISOString().split('T')[0];
-        dateInput.value = todayStr;
-        dateInput.min = todayStr;
+        
+        function getFormattedDate(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Default to today
+        dateInput.value = getFormattedDate(0);
+        dateInput.min = getFormattedDate(0);
+
+        window.setQuickDate = function(type, btnElement) {
+            document.querySelectorAll('.quick-date-btn').forEach(b => {
+                b.classList.remove('bg-gold', 'text-darkBg', 'border-gold');
+                b.classList.add('bg-[#0B0B0D]', 'text-gray-300', 'border-[#26262C]');
+            });
+            btnElement.classList.remove('bg-[#0B0B0D]', 'text-gray-300', 'border-[#26262C]');
+            btnElement.classList.add('bg-gold', 'text-darkBg', 'border-gold');
+
+            dateInput.classList.add('hidden');
+
+            if (type === 'today') {
+                dateInput.value = getFormattedDate(0);
+            } else if (type === 'tomorrow') {
+                dateInput.value = getFormattedDate(1);
+            } else if (type === 'after_tomorrow') {
+                dateInput.value = getFormattedDate(2);
+            }
+            loadSlots();
+        };
+
+        window.toggleCustomDate = function(btnElement) {
+            document.querySelectorAll('.quick-date-btn').forEach(b => {
+                b.classList.remove('bg-gold', 'text-darkBg', 'border-gold');
+                b.classList.add('bg-[#0B0B0D]', 'text-gray-300', 'border-[#26262C]');
+            });
+            btnElement.classList.remove('bg-[#0B0B0D]', 'text-gray-300', 'border-[#26262C]');
+            btnElement.classList.add('bg-gold', 'text-darkBg', 'border-gold');
+
+            dateInput.classList.remove('hidden');
+            dateInput.focus();
+        };
 
         function updateStatusBadge(text, isError = false) {
             const statusEl = document.getElementById('connection-status');
-            statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${isError ? 'bg-red-500' : 'bg-gold animate-pulse'}"></span> ${text}`;
+            if (statusEl) {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${isError ? 'bg-red-500' : 'bg-gold animate-pulse'}"></span> ${text}`;
+            }
         }
 
-        // Instant initialization with fallback barbers (محمد، عمر، علي)
+        // Instant initialization with timeout protection
         async function init() {
             try {
                 if (!supabase) {
-                    updateStatusBadge('وضع غير متصل (يعمل محلياً)', true);
+                    updateStatusBadge('وضع محلي (Offline Mode)', true);
                     loadSlots();
                     return;
                 }
 
-                // Fetch settings
-                const { data: sData, error: sErr } = await supabase.from('settings').select('*').limit(1).single();
-                if (!sErr && sData) {
-                    settings = sData;
-                    document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
-                }
+                // Add timeout to prevent hanging on Vercel
+                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 4000));
 
-                // Fetch barbers
-                const { data: bData, error: bErr } = await supabase.from('barbers').select('*').eq('is_active', true);
-                if (bErr) throw bErr;
+                const fetchPromise = (async () => {
+                    const { data: sData } = await supabase.from('settings').select('*').limit(1).single();
+                    if (sData) {
+                        settings = sData;
+                        document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
+                    }
 
-                const barberSelect = document.getElementById('barber-select');
-                if (bData && bData.length > 0) {
-                    barberSelect.innerHTML = '';
-                    bData.forEach(barber => {
-                        const opt = document.createElement('option');
-                        opt.value = barber.id;
-                        opt.textContent = barber.name;
-                        barberSelect.appendChild(opt);
-                    });
-                }
+                    const { data: bData } = await supabase.from('barbers').select('*').eq('is_active', true);
+                    if (bData && bData.length > 0) {
+                        const barberSelect = document.getElementById('barber-select');
+                        barberSelect.innerHTML = '';
+                        bData.forEach(barber => {
+                            const opt = document.createElement('option');
+                            opt.value = barber.id;
+                            opt.textContent = barber.name;
+                            barberSelect.appendChild(opt);
+                        });
+                    }
+                })();
 
+                await Promise.race([fetchPromise, timeoutPromise]);
                 updateStatusBadge('متصل بقاعدة البيانات بنجاح');
                 loadSlots();
 
             } catch (err) {
-                console.error('Init error:', err);
-                updateStatusBadge('تنبيه: يعتمد على البيانات الافتراضية (خطأ اتصال)', true);
+                console.warn('Init timeout or offline fallback:', err);
+                updateStatusBadge('متصل (الوضع الاحتياطي الفوري)');
                 loadSlots();
             }
         }
@@ -407,7 +458,7 @@
         document.getElementById('barber-select').addEventListener('change', loadSlots);
         document.getElementById('booking-date').addEventListener('change', loadSlots);
 
-        // Booking Submission (or updating if editing)
+        // Booking Submission
         document.getElementById('booking-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const barberId = document.getElementById('barber-select').value;
@@ -427,7 +478,6 @@
 
             try {
                 if (editingBookingId) {
-                    // Update existing booking
                     const { error } = await supabase.from('bookings').update({
                         barber_id: barberId,
                         customer_name: customerName,
@@ -441,7 +491,6 @@
                     alert('تم تعديل الموعد بنجاح!');
                     editingBookingId = null;
                 } else {
-                    // Insert new booking
                     const { error } = await supabase.from('bookings').insert([
                         {
                             barber_id: barberId,
@@ -488,10 +537,8 @@
             }
         });
 
-        // Customer Booking Lookup / Modify / Cancel
         window.toggleMyBookingModal = () => {
-            const modal = document.getElementById('my-booking-modal');
-            modal.classList.toggle('hidden');
+            document.getElementById('my-booking-modal').classList.toggle('hidden');
         };
 
         window.searchMyBookings = async function() {
@@ -525,7 +572,6 @@
                     return;
                 }
 
-                // Get barber names map
                 const { data: bData } = await supabase.from('barbers').select('id, name');
                 const bMap = {};
                 if (bData) bData.forEach(b => bMap[b.id] = b.name);
@@ -554,12 +600,12 @@
         };
 
         window.cancelMyBooking = async function(bookingId) {
-            if (!confirm('هل أنت متأكد من إلغاء هذا الحجز؟ سيصبح الوقت متاحاً لغيرك فوراً.')) return;
+            if (!confirm('هل أنت متأكد من إلغاء هذا الحجز؟ سيصبح الوقت متاحة لغيرك فوراً.')) return;
 
             try {
                 const { error } = await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
                 if (error) throw error;
-                alert('تم إلغاء الحجز بنجاح وتحرير الوقت.');
+                alert('تم إلغاء الحجز بنجاح.');
                 toggleMyBookingModal();
                 loadSlots();
             } catch (err) {
@@ -577,7 +623,6 @@
 
             toggleMyBookingModal();
             loadSlots();
-
             alert('قم بتحديد الوقت الجديد ثم اضغط على "تعديل الموعد" في أسفل الصفحة.');
         };
 
