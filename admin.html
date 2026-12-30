@@ -35,6 +35,21 @@
             width: 20px;
             height: 20px;
         }
+        html:not(.dark) input[type="date"]::-webkit-calendar-picker-indicator,
+        html:not(.dark) input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: none;
+            opacity: 0.9;
+        }
+        /* Light mode nav tabs hover contrast */
+        html:not(.dark) #admin-nav-tabs button { color: #111827 !important; }
+        html:not(.dark) #admin-nav-tabs button:hover { color: #B48A1E !important; background-color: #F3F4F6 !important; }
+        html:not(.dark) #admin-nav-tabs button.border-gold { color: #B48A1E !important; }
+        /* Light mode blocked slot buttons */
+        html:not(.dark) .admin-slot-open { background-color: #FFFFFF !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
+        html:not(.dark) .admin-slot-open span:last-child { color: #A16207 !important; }
+        html:not(.dark) .admin-slot-expired { background-color: #FEE2E2 !important; border-color: #FCA5A5 !important; color: #991B1B !important; }
+        html:not(.dark) .admin-slot-blocked { background-color: #DC2626 !important; border-color: #B91C1C !important; color: #FFFFFF !important; }
+        html:not(.dark) .admin-slot-booked { background-color: #FEF3C7 !important; border-color: #F59E0B !important; color: #92400E !important; }
         /* Light mode crisp text & input readability */
         html:not(.dark) body { background-color: #F4F4F6; color: #111827; }
         html:not(.dark) header,
@@ -668,6 +683,25 @@
         }
         window.deleteBarber = deleteBarber;
 
+        function updateAdminClosedBanner() {
+            const existing = document.getElementById('admin-salon-closed-banner');
+            const isClosed = currentSettings.shop_status === 'closed' || currentSettings.is_open === false;
+            if (isClosed) {
+                if (!existing) {
+                    const main = document.querySelector('main');
+                    if (main) {
+                        const banner = document.createElement('div');
+                        banner.id = 'admin-salon-closed-banner';
+                        banner.className = 'mb-4 bg-red-700 border border-red-400 text-white rounded-2xl p-4 text-center font-bold text-xs sm:text-sm shadow-lg';
+                        banner.textContent = '⚠️ تنبيه: الصالون مغلق مؤقتاً حالياً ولا يستقبل حجوزات جديدة';
+                        main.prepend(banner);
+                    }
+                }
+            } else if (existing) {
+                existing.remove();
+            }
+        }
+
         async function fetchSettingsData() {
             try {
                 if (!supabaseClient) return;
@@ -678,7 +712,14 @@
                     document.getElementById('setting-close-time').value = data.close_time;
                     document.getElementById('setting-slot-duration').value = data.slot_duration_minutes;
                     const isOpenEl = document.getElementById('setting-is-open');
-                    if (isOpenEl && typeof data.is_open === 'boolean') isOpenEl.value = String(data.is_open);
+                    if (isOpenEl) {
+                        if (typeof data.shop_status === 'string') {
+                            isOpenEl.value = data.shop_status === 'closed' ? 'false' : 'true';
+                        } else if (typeof data.is_open === 'boolean') {
+                            isOpenEl.value = String(data.is_open);
+                        }
+                    }
+                    updateAdminClosedBanner();
                 }
             } catch (err) {
                 console.error('Error fetching settings:', err);
@@ -952,20 +993,20 @@
                 btn.type = 'button';
                 if (isPast) {
                     btn.disabled = true;
-                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-900 bg-red-950/40 text-red-300/70 cursor-not-allowed flex flex-col items-center justify-center gap-1';
+                    btn.className = 'admin-slot-expired min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-900 bg-red-950/40 text-red-300/70 cursor-not-allowed flex flex-col items-center justify-center gap-1';
                     btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">منتهي</span>`;
                 } else if (bookedName) {
-                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-amber-500 bg-amber-600/25 text-amber-100 flex flex-col items-center justify-center gap-1 cursor-default';
+                    btn.className = 'admin-slot-booked min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-amber-500 bg-amber-600/25 text-amber-100 flex flex-col items-center justify-center gap-1 cursor-default';
                     btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">محجوز (${bookedName})</span>`;
                 } else if (blockedId) {
-                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-500 bg-red-600/25 text-red-100 hover:bg-red-600/40 transition flex flex-col items-center justify-center gap-1';
+                    btn.className = 'admin-slot-blocked min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-500 bg-red-600/25 text-red-100 hover:bg-red-600/40 transition flex flex-col items-center justify-center gap-1';
                     btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">مغلق (اضغط للفتح)</span>`;
                     btn.onclick = async () => {
                         await unblockSlot(blockedId);
                         renderAdminBlockSlots();
                     };
                 } else {
-                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-[#26262C] bg-[#0B0B0D] text-white hover:border-gold hover:bg-gold/10 transition flex flex-col items-center justify-center gap-1';
+                    btn.className = 'admin-slot-open min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-[#26262C] bg-[#0B0B0D] text-white hover:border-gold hover:bg-gold/10 transition flex flex-col items-center justify-center gap-1';
                     btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px] text-gold">مفتوح (اضغط للإغلاق)</span>`;
                     btn.onclick = async () => {
                         try {
@@ -1172,6 +1213,7 @@
                 const { error } = await supabaseClient.from('settings').update(updatePayload).eq('id', 1);
                 if (error) throw error;
                 currentSettings = { ...currentSettings, ...updatePayload };
+                updateAdminClosedBanner();
                 renderAdminBlockSlots();
                 alert('تم حفظ الإعدادات بنجاح');
             } catch (err) {
