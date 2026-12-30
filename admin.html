@@ -190,9 +190,14 @@
                 </div>
 
                 <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
-                    <div class="flex justify-between items-center mb-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                         <h2 class="text-base sm:text-lg font-bold text-gold">الخدمات والأسعار الحالية</h2>
-                        <button onclick="fetchServicesData()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gold text-darkBg hover:bg-gold-light transition">تحديث</button>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <select id="price-barber-select" onchange="fetchServicesData()" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-2 text-xs text-white min-h-[38px]">
+                                <option value="">السعر الافتراضي العام (لكل الموظفين)</option>
+                            </select>
+                            <button onclick="fetchServicesData()" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-gold text-darkBg hover:bg-gold-light transition min-h-[38px]">تحديث</button>
+                        </div>
                     </div>
                     <div id="services-list" class="space-y-3">
                         <!-- Services list -->
@@ -292,17 +297,13 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold mb-2 text-gray-300">مدة الموعد الواحد:</label>
-                                <select id="setting-slot-duration" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
+                                <select id="setting-slot-duration" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white">
                                     <option value="15">15 دقيقة</option>
                                     <option value="20">20 دقيقة</option>
                                     <option value="30">30 دقيقة</option>
                                     <option value="45">45 دقيقة</option>
                                     <option value="60">60 دقيقة</option>
                                 </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold mb-2 text-gray-300">السعر الموحد (دنانير):</label>
-                                <input type="number" step="0.5" id="setting-price" required class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
                             </div>
                         </div>
                         <div>
@@ -384,10 +385,7 @@
         function getLocalDateString(daysOffset = 0) {
             const d = new Date();
             d.setDate(d.getDate() + daysOffset);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+            return d.toLocaleDateString('en-CA');
         }
 
         function isBookingPast(dateStr, timeStr) {
@@ -486,27 +484,39 @@
 
         async function fetchServicesData() {
             const list = document.getElementById('services-list');
+            const selectedBarberId = document.getElementById('price-barber-select')?.value || '';
             if (!list) return;
             list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">جاري تحميل الخدمات...</p>';
             try {
                 if (!supabaseClient) throw new Error('لا يوجد اتصال بقاعدة البيانات');
                 const { data, error } = await supabaseClient.from('services').select('*').order('id', { ascending: true });
                 if (error) throw error;
+
+                let customMap = {};
+                if (selectedBarberId) {
+                    const { data: bspData } = await supabaseClient
+                        .from('barber_service_prices')
+                        .select('service_id, price')
+                        .eq('barber_id', selectedBarberId);
+                    if (bspData) bspData.forEach(r => { customMap[r.service_id] = r.price; });
+                }
+
                 list.innerHTML = '';
                 if (!data || data.length === 0) {
                     list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">لا توجد خدمات مضافة حالياً. أضف خدمة من النموذج أعلاه.</p>';
                     return;
                 }
                 data.forEach(s => {
+                    const displayPrice = (selectedBarberId && customMap[s.id] !== undefined) ? customMap[s.id] : s.price;
                     const row = document.createElement('div');
                     row.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3.5 bg-[#0B0B0D] border border-[#26262C] rounded-xl';
                     row.innerHTML = `
-                        <input type="text" id="svc-name-${s.id}" value="${s.name}" class="w-full sm:w-56 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-sm font-bold text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                        <input type="text" id="svc-name-${s.id}" value="${s.name}" ${selectedBarberId ? 'disabled' : ''} class="w-full sm:w-56 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-sm font-bold text-white focus:ring-2 focus:ring-gold focus:outline-none ${selectedBarberId ? 'opacity-70' : ''}">
                         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                            <input type="number" step="0.5" min="0" id="svc-price-${s.id}" value="${s.price}" class="w-24 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-xs text-white text-center focus:ring-2 focus:ring-gold focus:outline-none">
+                            <input type="number" step="0.5" min="0" id="svc-price-${s.id}" value="${displayPrice}" class="w-24 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-xs text-white text-center focus:ring-2 focus:ring-gold focus:outline-none">
                             <span class="text-xs text-gray-400">د.أ</span>
                             <button onclick="updateServicePrice(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition whitespace-nowrap">حفظ التعديل</button>
-                            <button onclick="deleteService(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-red-950/80 border border-red-600/40 text-red-200 hover:bg-red-900 transition whitespace-nowrap">حذف</button>
+                            ${selectedBarberId ? '' : `<button onclick="deleteService(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-red-950/80 border border-red-600/40 text-red-200 hover:bg-red-900 transition whitespace-nowrap">حذف</button>`}
                         </div>
                     `;
                     list.appendChild(row);
@@ -519,16 +529,29 @@
         window.fetchServicesData = fetchServicesData;
 
         async function updateServicePrice(id) {
+            const selectedBarberId = document.getElementById('price-barber-select')?.value || '';
             const name = document.getElementById(`svc-name-${id}`).value.trim();
             const val = parseFloat(document.getElementById(`svc-price-${id}`).value);
-            if (!name || isNaN(val) || val < 0) {
-                alert('الرجاء إدخال اسم وسعر صحيحين');
+            if (isNaN(val) || val < 0) {
+                alert('الرجاء إدخال سعر صحيح');
                 return;
             }
             try {
-                const { error } = await supabaseClient.from('services').update({ name, price: val }).eq('id', id);
-                if (error) throw error;
-                alert('تم تحديث الخدمة والسعر بنجاح!');
+                if (selectedBarberId) {
+                    const { error } = await supabaseClient
+                        .from('barber_service_prices')
+                        .upsert({ barber_id: selectedBarberId, service_id: id, price: val }, { onConflict: 'barber_id,service_id' });
+                    if (error) throw error;
+                    alert('تم حفظ السعر المخصص للموظف بنجاح!');
+                } else {
+                    if (!name) {
+                        alert('الرجاء إدخال اسم الخدمة');
+                        return;
+                    }
+                    const { error } = await supabaseClient.from('services').update({ name, price: val }).eq('id', id);
+                    if (error) throw error;
+                    alert('تم تحديث الخدمة والسعر الافتراضي بنجاح!');
+                }
             } catch (err) {
                 alert('خطأ في تحديث الخدمة: ' + (err.message || err));
             }
@@ -559,9 +582,11 @@
                     barbersMap = {};
                     const filterBarber = document.getElementById('filter-barber');
                     const blockBarber = document.getElementById('block-barber');
+                    const priceBarber = document.getElementById('price-barber-select');
 
                     if (filterBarber) filterBarber.innerHTML = '<option value="">كل الحلاقين</option>';
                     if (blockBarber) blockBarber.innerHTML = '';
+                    if (priceBarber) priceBarber.innerHTML = '<option value="">السعر الافتراضي العام (لكل الموظفين)</option>';
                     if (barbersList) barbersList.innerHTML = '';
 
                     data.forEach(b => {
@@ -579,6 +604,13 @@
                             opt2.value = b.id;
                             opt2.textContent = b.name;
                             blockBarber.appendChild(opt2);
+                        }
+
+                        if (priceBarber) {
+                            const opt3 = document.createElement('option');
+                            opt3.value = b.id;
+                            opt3.textContent = `أسعار الموظف: ${b.name}`;
+                            priceBarber.appendChild(opt3);
                         }
 
                         if (barbersList) {
@@ -644,7 +676,6 @@
                     document.getElementById('setting-open-time').value = data.open_time;
                     document.getElementById('setting-close-time').value = data.close_time;
                     document.getElementById('setting-slot-duration').value = data.slot_duration_minutes;
-                    document.getElementById('setting-price').value = data.default_price;
                     const isOpenEl = document.getElementById('setting-is-open');
                     if (isOpenEl && typeof data.is_open === 'boolean') isOpenEl.value = String(data.is_open);
                 }
@@ -1096,11 +1127,10 @@
             const open_time = document.getElementById('setting-open-time').value;
             const close_time = document.getElementById('setting-close-time').value;
             const slot_duration_minutes = parseInt(document.getElementById('setting-slot-duration').value, 10);
-            const default_price = parseFloat(document.getElementById('setting-price').value);
             const new_pass = document.getElementById('setting-password').value.trim();
             const is_open = document.getElementById('setting-is-open')?.value === 'true';
 
-            const updatePayload = { open_time, close_time, slot_duration_minutes, default_price, is_open };
+            const updatePayload = { open_time, close_time, slot_duration_minutes, shop_status: is_open ? 'open' : 'closed' };
             if (new_pass) updatePayload.admin_password = new_pass;
 
             try {
@@ -1109,7 +1139,7 @@
                 alert('تم حفظ الإعدادات بنجاح');
             } catch (err) {
                 console.error('Error saving settings:', err);
-                alert('حدث خطأ أثناء الحفظ');
+                alert('خطأ في حفظ الإعدادات: ' + (err.message || err));
             }
         });
 

@@ -230,16 +230,24 @@
     <script>
         const supabaseClient = window.supabase.createClient('https://boqqafnnolqgxgpiaakf.supabase.co', 'sb_publishable_FAVhiC7xygKQTc5j0t6vmA_4Xkk9dq_');
 
-        let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30, default_price: 3.00 };
+        let settings = { open_time: '15:00:00', close_time: '00:00:00', slot_duration_minutes: 30 };
+        let barberServicePrices = {};
         let selectedTime = null;
         let editingBookingId = null;
 
         function getSelectedService() {
             const serviceSelect = document.getElementById('service-select');
+            const barberId = document.getElementById('barber-select').value;
             const opt = serviceSelect.selectedOptions[0];
+            const serviceId = opt.getAttribute('data-id');
+            const customKey = `${barberId}_${serviceId}`;
+            const price = (serviceId && barberServicePrices[customKey] !== undefined)
+                ? Number(barberServicePrices[customKey])
+                : (parseFloat(opt.value) || 3);
             return {
+                id: serviceId,
                 name: opt.getAttribute('data-name') || opt.textContent,
-                price: parseFloat(opt.value) || 3
+                price
             };
         }
 
@@ -252,13 +260,14 @@
                 document.getElementById('selected-summary').innerHTML = `
                     <p><strong>الحلاق:</strong> ${barberName}</p>
                     <p><strong>الخدمة:</strong> ${svc.name}</p>
-                    <p><strong>التاريخ:</strong> ${dateVal}</p>
-                    <p><strong>الوقت المختار:</strong> ${formatTimeTo12h(selectedTime)}</p>
+                    <p><strong>التاريخ:</strong> <span dir="ltr">${dateVal}</span></p>
+                    <p><strong>الوقت المختار:</strong> <span dir="ltr">${formatTimeTo12h(selectedTime)}</span></p>
                     <p><strong>السعر:</strong> ${svc.price} ${svc.price === 2 ? 'دينار أردني' : 'دنانير أردنية'}</p>
                 `;
             }
         }
         document.getElementById('service-select').addEventListener('change', updateServicePriceUI);
+        document.getElementById('barber-select').addEventListener('change', updateServicePriceUI);
 
         // Theme Toggle Pill Switch
         const themeToggleBtn = document.getElementById('theme-toggle');
@@ -298,10 +307,7 @@
         function getFormattedDate(daysOffset = 0) {
             const d = new Date();
             d.setDate(d.getDate() + daysOffset);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+            return d.toLocaleDateString('en-CA');
         }
 
         function isSlotPast(dateStr, timeStr) {
@@ -414,12 +420,21 @@
                             svcData.forEach(svc => {
                                 const opt = document.createElement('option');
                                 opt.value = svc.price;
+                                opt.setAttribute('data-id', svc.id);
                                 opt.setAttribute('data-name', svc.name);
                                 opt.textContent = `${svc.name} — ${svc.price} ${Number(svc.price) === 2 ? 'دينار' : 'دنانير'}`;
                                 serviceSelect.appendChild(opt);
                             });
-                            updateServicePriceUI();
                         }
+
+                        const { data: bspData } = await supabaseClient.from('barber_service_prices').select('*');
+                        if (bspData && bspData.length > 0) {
+                            barberServicePrices = {};
+                            bspData.forEach(row => {
+                                barberServicePrices[`${row.barber_id}_${row.service_id}`] = row.price;
+                            });
+                        }
+                        updateServicePriceUI();
                     })();
 
                     await Promise.race([fetchPromise, timeoutPromise]);
@@ -485,10 +500,17 @@
                 console.error('Error fetching booked slots:', err);
             }
 
-            // Reliable minute-based slot generation (15:00 to 24:00)
-            const startMinutes = 15 * 60; // 3:00 PM = 900 mins
-            const endMinutes = 24 * 60;   // 12:00 AM (Midnight) = 1440 mins
-            const duration = settings.slot_duration_minutes || 30;
+            // Dynamic slot generation from settings (fallback 15:00 to 24:00)
+            function parseTimeToMins(t, fallback) {
+                if (!t) return fallback;
+                const [h, m] = t.substring(0, 5).split(':').map(Number);
+                if (isNaN(h)) return fallback;
+                return h * 60 + (m || 0);
+            }
+            const startMinutes = parseTimeToMins(settings.open_time, 15 * 60);
+            let endMinutes = parseTimeToMins(settings.close_time, 24 * 60);
+            if (endMinutes <= startMinutes) endMinutes = 24 * 60;
+            const duration = parseInt(settings.slot_duration_minutes, 10) || 30;
 
             const slots = [];
             for (let m = startMinutes; m < endMinutes; m += duration) {
