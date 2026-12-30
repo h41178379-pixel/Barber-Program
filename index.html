@@ -133,13 +133,30 @@
                 </div>
 
                 <div>
-                    <label class="block text-base font-bold text-gold mb-2">⭐ نوع الخدمة:</label>
-                    <select id="service-select" class="w-full min-h-[52px] px-4 rounded-xl text-base font-semibold bg-[#0B0B0D] border-2 border-[#D4AF37]/60 focus:border-[#D4AF37] hover:border-[#D4AF37] shadow-md shadow-[#D4AF37]/10 text-white focus:outline-none transition">
-                        <option value="3" data-name="راس فقط">راس فقط — 3 دنانير</option>
-                        <option value="2" data-name="لحية فقط">لحية فقط — 2 دينار</option>
-                        <option value="5" data-name="لحية وراس">لحية وراس — 5 دنانير</option>
-                        <option value="5" data-name="باقي خدمات الحلاق">باقي خدمات الحلاق — 5 دنانير</option>
-                    </select>
+                    <label class="block text-base font-bold text-gold mb-2">⭐ نوع الخدمة (يمكنك اختيار أكثر من خدمة):</label>
+                    <div id="service-checkboxes" class="space-y-2 bg-[#0B0B0D] border-2 border-[#D4AF37]/60 rounded-xl p-3 max-h-[180px] overflow-y-auto shadow-md shadow-[#D4AF37]/10">
+                        <label class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-gold/10 cursor-pointer">
+                            <span class="flex items-center gap-2 text-sm font-semibold text-white">
+                                <input type="checkbox" class="service-checkbox accent-[#D4AF37] w-4 h-4" value="3" data-id="1" data-default-price="3" data-name="راس فقط" checked onchange="updateServicePriceUI()">
+                                <span>راس فقط</span>
+                            </span>
+                            <span class="svc-price-label text-xs font-bold text-gold">3 دنانير</span>
+                        </label>
+                        <label class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-gold/10 cursor-pointer">
+                            <span class="flex items-center gap-2 text-sm font-semibold text-white">
+                                <input type="checkbox" class="service-checkbox accent-[#D4AF37] w-4 h-4" value="2" data-id="2" data-default-price="2" data-name="لحية فقط" onchange="updateServicePriceUI()">
+                                <span>لحية فقط</span>
+                            </span>
+                            <span class="svc-price-label text-xs font-bold text-gold">2 دينار</span>
+                        </label>
+                        <label class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-gold/10 cursor-pointer">
+                            <span class="flex items-center gap-2 text-sm font-semibold text-white">
+                                <input type="checkbox" class="service-checkbox accent-[#D4AF37] w-4 h-4" value="5" data-id="3" data-default-price="5" data-name="لحية وراس" onchange="updateServicePriceUI()">
+                                <span>لحية وراس</span>
+                            </span>
+                            <span class="svc-price-label text-xs font-bold text-gold">5 دنانير</span>
+                        </label>
+                    </div>
                 </div>
 
                 <div>
@@ -237,6 +254,33 @@
             </div>
         </div>
 
+        <!-- Rating Modal (?rate=BOOKING_ID) -->
+        <div id="rating-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-[#141418] border border-[#26262C] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center">
+                <h3 class="text-xl sm:text-2xl font-black text-gold mb-2">⭐ قيّم تجربتك</h3>
+                <p id="rating-subtitle" class="text-xs text-gray-400 mb-4">يسعدنا معرفة رأيك في خدمة صالون عمر</p>
+
+                <div id="rating-stars" class="flex justify-center gap-2 text-3xl mb-5" dir="ltr">
+                    <button type="button" onclick="setRatingStars(1)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                    <button type="button" onclick="setRatingStars(2)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                    <button type="button" onclick="setRatingStars(3)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                    <button type="button" onclick="setRatingStars(4)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                    <button type="button" onclick="setRatingStars(5)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                </div>
+
+                <form id="rating-form" class="space-y-4 text-right">
+                    <div id="rating-feedback-wrap" class="hidden">
+                        <label id="rating-feedback-label" class="block text-xs font-bold text-gray-300 mb-2">ملاحظتك:</label>
+                        <textarea id="rating-feedback-text" rows="3" placeholder="اكتب رأيك هنا..." class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none"></textarea>
+                    </div>
+                    <button type="submit" id="rating-submit-btn" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
+                        إرسال التقييم
+                    </button>
+                </form>
+                <button type="button" onclick="document.getElementById('rating-modal').classList.add('hidden')" class="mt-3 text-xs text-gray-400 hover:text-white">إغلاق</button>
+            </div>
+        </div>
+
     </main>
 
     <!-- Footer -->
@@ -253,37 +297,44 @@
         let selectedTime = null;
         let editingBookingId = null;
 
-        function getSelectedService() {
-            const serviceSelect = document.getElementById('service-select');
+        function getSelectedServicesList() {
             const barberId = document.getElementById('barber-select').value;
-            const opt = serviceSelect.selectedOptions[0];
-            const serviceId = opt.getAttribute('data-id');
-            const customKey = `${barberId}_${serviceId}`;
-            const price = (serviceId && barberServicePrices[customKey] !== undefined)
-                ? Number(barberServicePrices[customKey])
-                : (parseFloat(opt.value) || 3);
-            return {
-                id: serviceId,
-                name: opt.getAttribute('data-name') || opt.textContent,
-                price
-            };
+            const checked = Array.from(document.querySelectorAll('.service-checkbox:checked'));
+            return checked.map(cb => {
+                const serviceId = cb.getAttribute('data-id');
+                const defaultPrice = parseFloat(cb.getAttribute('data-default-price') || cb.value) || 3;
+                const customKey = `${barberId}_${serviceId}`;
+                const price = (serviceId && barberServicePrices[customKey] !== undefined)
+                    ? Number(barberServicePrices[customKey])
+                    : defaultPrice;
+                return {
+                    id: serviceId,
+                    name: cb.getAttribute('data-name') || 'خدمة',
+                    price
+                };
+            });
+        }
+
+        function getSelectedService() {
+            const list = getSelectedServicesList();
+            const total = list.reduce((s, item) => s + item.price, 0);
+            const names = list.map(i => i.name).join(' + ') || 'لم يتم اختيار خدمة';
+            return { list, name: names, price: total };
         }
 
         function refreshServiceDropdownPrices() {
-            const serviceSelect = document.getElementById('service-select');
             const barberId = document.getElementById('barber-select').value;
-            if (!serviceSelect) return;
-            Array.from(serviceSelect.options).forEach(opt => {
-                const serviceId = opt.getAttribute('data-id');
-                const defaultPrice = parseFloat(opt.getAttribute('data-default-price') || opt.value) || 3;
-                const svcName = opt.getAttribute('data-name') || '';
+            document.querySelectorAll('.service-checkbox').forEach(cb => {
+                const serviceId = cb.getAttribute('data-id');
+                const defaultPrice = parseFloat(cb.getAttribute('data-default-price') || cb.value) || 3;
                 const customKey = `${barberId}_${serviceId}`;
                 const finalPrice = (serviceId && barberServicePrices[customKey] !== undefined)
                     ? Number(barberServicePrices[customKey])
                     : defaultPrice;
-                opt.value = finalPrice;
-                if (svcName) {
-                    opt.textContent = `${svcName} — ${finalPrice} ${finalPrice === 2 ? 'دينار' : 'دنانير'}`;
+                cb.value = finalPrice;
+                const labelEl = cb.closest('label')?.querySelector('.svc-price-label');
+                if (labelEl) {
+                    labelEl.textContent = `${finalPrice} ${finalPrice === 2 ? 'دينار' : 'دنانير'}`;
                 }
             });
             updateServicePriceUI();
@@ -291,20 +342,19 @@
 
         function updateServicePriceUI() {
             const svc = getSelectedService();
-            document.getElementById('service-price-badge').textContent = `السعر: ${svc.price} ${svc.price === 2 ? 'دينار' : 'دنانير'} (${svc.name})`;
+            document.getElementById('service-price-badge').textContent = `الإجمالي: ${svc.price} ${svc.price === 2 ? 'دينار' : 'دنانير'} (${svc.name})`;
             if (selectedTime) {
                 const barberName = document.getElementById('barber-select').selectedOptions[0].textContent;
                 const dateVal = document.getElementById('booking-date').value;
                 document.getElementById('selected-summary').innerHTML = `
                     <p><strong>الحلاق:</strong> ${barberName}</p>
-                    <p><strong>الخدمة:</strong> ${svc.name}</p>
+                    <p><strong>الخدمات:</strong> ${svc.name}</p>
                     <p><strong>التاريخ:</strong> <span dir="ltr">${dateVal}</span></p>
                     <p><strong>الوقت المختار:</strong> <span dir="ltr">${formatTimeTo12h(selectedTime)}</span></p>
-                    <p><strong>السعر:</strong> ${svc.price} ${svc.price === 2 ? 'دينار أردني' : 'دنانير أردنية'}</p>
+                    <p><strong>السعر الإجمالي:</strong> ${svc.price} ${svc.price === 2 ? 'دينار أردني' : 'دنانير أردنية'}</p>
                 `;
             }
         }
-        document.getElementById('service-select').addEventListener('change', updateServicePriceUI);
         document.getElementById('barber-select').addEventListener('change', refreshServiceDropdownPrices);
 
         // Theme Toggle Pill Switch
@@ -381,7 +431,62 @@
             }
             loadSlots();
             loadMyCurrentBooking();
+            checkRateQueryParam();
         }
+
+        // --- 5-Star Rating System (?rate=BOOKING_ID) ---
+        let ratingBookingInfo = null;
+        let selectedRatingStars = 0;
+
+        function setRatingStars(stars) {
+            selectedRatingStars = stars;
+            document.querySelectorAll('#rating-stars .star-btn').forEach((btn, idx) => {
+                btn.classList.toggle('text-gold', idx < stars);
+                btn.classList.toggle('text-gray-500', idx >= stars);
+            });
+            const wrap = document.getElementById('rating-feedback-wrap');
+            const label = document.getElementById('rating-feedback-label');
+            wrap.classList.remove('hidden');
+            label.textContent = stars < 5 ? 'ما الذي لم يعجبك؟' : 'ما الذي أعجبك أكثر شيء؟';
+        }
+        window.setRatingStars = setRatingStars;
+
+        async function checkRateQueryParam() {
+            const rateId = new URLSearchParams(window.location.search).get('rate');
+            if (!rateId || !supabaseClient) return;
+            try {
+                const { data: bk } = await supabaseClient.from('bookings').select('id, barber_id, customer_name, customer_phone').eq('id', rateId).maybeSingle();
+                ratingBookingInfo = bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' };
+                document.getElementById('rating-subtitle').textContent = `مرحباً ${ratingBookingInfo.customer_name || ''}، يسعدنا تقييم تجربتك في صالون عمر`;
+                document.getElementById('rating-modal').classList.remove('hidden');
+            } catch (err) {
+                console.warn('Rating load failed:', err);
+            }
+        }
+
+        document.getElementById('rating-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!selectedRatingStars) {
+                alert('الرجاء اختيار عدد النجوم (من 1 إلى 5)');
+                return;
+            }
+            const feedback_text = document.getElementById('rating-feedback-text').value.trim();
+            try {
+                const { error } = await supabaseClient.from('ratings').insert([{
+                    booking_id: ratingBookingInfo ? ratingBookingInfo.id : null,
+                    barber_id: ratingBookingInfo ? ratingBookingInfo.barber_id : null,
+                    customer_name: ratingBookingInfo ? ratingBookingInfo.customer_name : '',
+                    customer_phone: ratingBookingInfo ? ratingBookingInfo.customer_phone : '',
+                    stars: selectedRatingStars,
+                    feedback_text
+                }]);
+                if (error) throw error;
+                alert('شكراً لك! تم إرسال تقييمك بنجاح.');
+                document.getElementById('rating-modal').classList.add('hidden');
+            } catch (err) {
+                alert('حدث خطأ أثناء إرسال التقييم: ' + (err.message || err));
+            }
+        });
         window.setQuickDate = setQuickDate;
 
         function toggleCustomDate(btnElement) {
@@ -447,16 +552,19 @@
 
                         const { data: svcData } = await supabaseClient.from('services').select('*').order('id', { ascending: true });
                         if (svcData && svcData.length > 0) {
-                            const serviceSelect = document.getElementById('service-select');
-                            serviceSelect.innerHTML = '';
-                            svcData.forEach(svc => {
-                                const opt = document.createElement('option');
-                                opt.value = svc.price;
-                                opt.setAttribute('data-id', svc.id);
-                                opt.setAttribute('data-default-price', svc.price);
-                                opt.setAttribute('data-name', svc.name);
-                                opt.textContent = `${svc.name} — ${svc.price} ${Number(svc.price) === 2 ? 'دينار' : 'دنانير'}`;
-                                serviceSelect.appendChild(opt);
+                            const box = document.getElementById('service-checkboxes');
+                            box.innerHTML = '';
+                            svcData.forEach((svc, idx) => {
+                                const lbl = document.createElement('label');
+                                lbl.className = 'flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-gold/10 cursor-pointer';
+                                lbl.innerHTML = `
+                                    <span class="flex items-center gap-2 text-sm font-semibold text-white">
+                                        <input type="checkbox" class="service-checkbox accent-[#D4AF37] w-4 h-4" value="${svc.price}" data-id="${svc.id}" data-default-price="${svc.price}" data-name="${svc.name}" ${idx === 0 ? 'checked' : ''} onchange="updateServicePriceUI()">
+                                        <span>${svc.name}</span>
+                                    </span>
+                                    <span class="svc-price-label text-xs font-bold text-gold">${svc.price} ${Number(svc.price) === 2 ? 'دينار' : 'دنانير'}</span>
+                                `;
+                                box.appendChild(lbl);
                             });
                         }
 
@@ -477,7 +585,62 @@
             }
             loadSlots();
             loadMyCurrentBooking();
+            checkRateQueryParam();
         }
+
+        // --- 5-Star Rating System (?rate=BOOKING_ID) ---
+        let ratingBookingInfo = null;
+        let selectedRatingStars = 0;
+
+        function setRatingStars(stars) {
+            selectedRatingStars = stars;
+            document.querySelectorAll('#rating-stars .star-btn').forEach((btn, idx) => {
+                btn.classList.toggle('text-gold', idx < stars);
+                btn.classList.toggle('text-gray-500', idx >= stars);
+            });
+            const wrap = document.getElementById('rating-feedback-wrap');
+            const label = document.getElementById('rating-feedback-label');
+            wrap.classList.remove('hidden');
+            label.textContent = stars < 5 ? 'ما الذي لم يعجبك؟' : 'ما الذي أعجبك أكثر شيء؟';
+        }
+        window.setRatingStars = setRatingStars;
+
+        async function checkRateQueryParam() {
+            const rateId = new URLSearchParams(window.location.search).get('rate');
+            if (!rateId || !supabaseClient) return;
+            try {
+                const { data: bk } = await supabaseClient.from('bookings').select('id, barber_id, customer_name, customer_phone').eq('id', rateId).maybeSingle();
+                ratingBookingInfo = bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' };
+                document.getElementById('rating-subtitle').textContent = `مرحباً ${ratingBookingInfo.customer_name || ''}، يسعدنا تقييم تجربتك في صالون عمر`;
+                document.getElementById('rating-modal').classList.remove('hidden');
+            } catch (err) {
+                console.warn('Rating load failed:', err);
+            }
+        }
+
+        document.getElementById('rating-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!selectedRatingStars) {
+                alert('الرجاء اختيار عدد النجوم (من 1 إلى 5)');
+                return;
+            }
+            const feedback_text = document.getElementById('rating-feedback-text').value.trim();
+            try {
+                const { error } = await supabaseClient.from('ratings').insert([{
+                    booking_id: ratingBookingInfo ? ratingBookingInfo.id : null,
+                    barber_id: ratingBookingInfo ? ratingBookingInfo.barber_id : null,
+                    customer_name: ratingBookingInfo ? ratingBookingInfo.customer_name : '',
+                    customer_phone: ratingBookingInfo ? ratingBookingInfo.customer_phone : '',
+                    stars: selectedRatingStars,
+                    feedback_text
+                }]);
+                if (error) throw error;
+                alert('شكراً لك! تم إرسال تقييمك بنجاح.');
+                document.getElementById('rating-modal').classList.add('hidden');
+            } catch (err) {
+                alert('حدث خطأ أثناء إرسال التقييم: ' + (err.message || err));
+            }
+        });
 
         function formatTimeTo12h(time24) {
             if (!time24) return '';
@@ -645,6 +808,9 @@
                         booking_date: dateVal,
                         booking_time: selectedTime,
                         price: svc.price,
+                        total_price: svc.price,
+                        services_json: JSON.stringify(svc.list),
+                        notified_updated: false,
                         status: 'confirmed'
                     }).eq('id', editingBookingId);
 
@@ -662,6 +828,8 @@
                             booking_date: dateVal,
                             booking_time: selectedTime,
                             price: svc.price,
+                            total_price: svc.price,
+                            services_json: JSON.stringify(svc.list),
                             status: 'confirmed'
                         }
                     ]).select('id').single();

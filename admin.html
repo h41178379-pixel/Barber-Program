@@ -158,6 +158,9 @@
                 <button onclick="switchTab('settings')" id="tab-btn-settings" class="admin-only-tab py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
                     ⚙️ الإعدادات
                 </button>
+                <button onclick="switchTab('ratings')" id="tab-btn-ratings" class="admin-only-tab py-3 px-4 font-bold text-xs sm:text-sm border-b-2 border-transparent text-gray-400 hover:text-white transition whitespace-nowrap">
+                    ⭐ التقييمات
+                </button>
             </div>
         </div>
 
@@ -247,8 +250,9 @@
             <div id="tab-barbers" class="space-y-6 hidden">
                 <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
                     <h2 class="text-base sm:text-lg font-bold text-gold mb-4">إضافة حلاق / موظف جديد</h2>
-                    <form id="add-barber-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <form id="add-barber-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <input type="text" id="new-barber-name" required placeholder="اسم الموظف" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                        <input type="tel" id="new-barber-phone" dir="ltr" placeholder="رقم هاتف الموظف (واتساب)" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
                         <input type="text" id="new-barber-password" required placeholder="كلمة السر الخاصة بالموظف" class="bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none">
                         <button type="submit" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-6 py-3 rounded-xl transition text-sm whitespace-nowrap shadow-md">
                             إضافة موظف
@@ -352,6 +356,22 @@
                             حفظ الإعدادات
                         </button>
                     </form>
+                </div>
+            </div>
+
+            <!-- Tab 5: Ratings -->
+            <div id="tab-ratings" class="space-y-6 hidden">
+                <div class="bg-[#141418] dark:bg-[#141418] bg-white border border-[#26262C] dark:border-[#26262C] border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-gold">⭐ تقييمات العملاء</h2>
+                            <p id="ratings-avg-summary" class="text-xs text-gray-400 mt-1">متوسط التقييم العام: —</p>
+                        </div>
+                        <button onclick="fetchRatingsData()" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-gold text-darkBg hover:bg-gold-light transition">تحديث</button>
+                    </div>
+                    <div id="ratings-list" class="space-y-3">
+                        <!-- Ratings rendered here -->
+                    </div>
                 </div>
             </div>
 
@@ -494,7 +514,7 @@
         window.logoutAdmin = logoutAdmin;
 
         function switchTab(tabName) {
-            ['bookings', 'services', 'barbers', 'blocked', 'settings'].forEach(t => {
+            ['bookings', 'services', 'barbers', 'blocked', 'settings', 'ratings'].forEach(t => {
                 const panel = document.getElementById(`tab-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (panel) panel.classList.add('hidden');
@@ -514,8 +534,49 @@
             if (tabName === 'services') fetchServicesData();
             if (tabName === 'barbers') fetchBarbersData();
             if (tabName === 'blocked') { loadBlockedSlots(); renderAdminBlockSlots(); }
+            if (tabName === 'ratings') fetchRatingsData();
         }
         window.switchTab = switchTab;
+
+        async function fetchRatingsData() {
+            const list = document.getElementById('ratings-list');
+            const summary = document.getElementById('ratings-avg-summary');
+            if (!list) return;
+            list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">جاري تحميل التقييمات...</p>';
+            try {
+                if (!supabaseClient) throw new Error('لا يوجد اتصال بقاعدة البيانات');
+                const { data, error } = await supabaseClient.from('ratings').select('*').order('id', { ascending: false });
+                if (error) throw error;
+                list.innerHTML = '';
+                if (!data || data.length === 0) {
+                    if (summary) summary.textContent = 'متوسط التقييم العام: لا توجد تقييمات بعد';
+                    list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">لا توجد تقييمات مسجلة حالياً.</p>';
+                    return;
+                }
+                const totalStars = data.reduce((sum, r) => sum + (Number(r.stars) || 0), 0);
+                const avg = (totalStars / data.length).toFixed(1);
+                if (summary) summary.textContent = `متوسط التقييم العام: ⭐ ${avg} / 5 (${data.length} تقييم)`;
+
+                data.forEach(r => {
+                    const starsCount = Math.max(0, Math.min(5, Number(r.stars) || 0));
+                    const starsStr = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+                    const row = document.createElement('div');
+                    row.className = 'p-4 bg-[#0B0B0D] border border-[#26262C] rounded-xl text-xs space-y-1.5';
+                    row.innerHTML = `
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <span class="font-bold text-sm text-white">${r.customer_name || 'عميل'}</span>
+                            <span class="text-gold text-base tracking-wider" dir="ltr">${starsStr}</span>
+                        </div>
+                        <p class="text-gray-400">الحلاق: <strong class="text-white">${barbersMap[r.barber_id] || 'غير معروف'}</strong></p>
+                        ${r.feedback_text ? `<p class="text-gray-300 bg-[#141418] border border-[#26262C] rounded-lg p-2.5 mt-1">${r.feedback_text}</p>` : ''}
+                    `;
+                    list.appendChild(row);
+                });
+            } catch (err) {
+                list.innerHTML = `<p class="text-xs text-red-400 text-center py-4">خطأ في تحميل التقييمات: ${err.message || err}</p>`;
+            }
+        }
+        window.fetchRatingsData = fetchRatingsData;
 
         async function fetchServicesData() {
             const list = document.getElementById('services-list');
@@ -662,6 +723,7 @@
                                     <span class="badge-active px-2.5 py-0.5 rounded-full text-[10px] font-bold ${b.is_active !== false ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}">
                                         ${b.is_active !== false ? 'نشط' : 'معطل'}
                                     </span>
+                                    <span class="text-xs text-gray-400">الهاتف: <strong class="text-white font-mono" dir="ltr">${b.phone || 'غير محدد'}</strong></span>
                                     <span class="text-xs text-gray-400">كلمة السر: <strong class="text-gold font-mono">${b.password || 'غير محددة'}</strong></span>
                                     <span class="text-xs text-gray-400">آخر دخول: <strong class="text-white" dir="ltr">${lastLoginText}</strong></span>
                                     <span class="text-xs text-gray-400">الطلبات المقبولة: <strong class="text-gold">${b.accepted_count || 0}</strong></span>
@@ -670,7 +732,7 @@
                                     <button onclick="toggleBarberStatus(${b.id}, ${b.is_active === false})" class="px-3 py-1.5 text-xs rounded-xl bg-[#1F1F26] text-gray-300 hover:bg-[#2A2A33] transition">
                                         ${b.is_active !== false ? 'تعطيل' : 'تفعيل'}
                                     </button>
-                                    <button onclick="editBarberName(${b.id}, '${b.name}')" class="px-3 py-1.5 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition">
+                                    <button onclick="editBarberName(${b.id}, '${b.name}', '${b.phone || ''}')" class="px-3 py-1.5 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition">
                                         تعديل
                                     </button>
                                     <button onclick="deleteBarber(${b.id})" class="btn-delete px-3 py-1.5 text-xs font-bold rounded-xl bg-red-600 text-white hover:bg-red-700 transition">
@@ -981,17 +1043,20 @@
         }
         window.toggleBarberStatus = toggleBarberStatus;
 
-        async function editBarberName(id, oldName) {
+        async function editBarberName(id, oldName, oldPhone = '') {
             const newName = prompt('أدخل الاسم الجديد للحلاق:', oldName);
             if (!newName || newName.trim() === '') return;
+            const newPhone = prompt('أدخل رقم هاتف الموظف (واتساب):', oldPhone || '');
 
             try {
-                const { error } = await supabaseClient.from('barbers').update({ name: newName.trim() }).eq('id', id);
+                const payload = { name: newName.trim() };
+                if (newPhone !== null) payload.phone = newPhone.trim();
+                const { error } = await supabaseClient.from('barbers').update(payload).eq('id', id);
                 if (error) throw error;
                 fetchBarbersData();
             } catch (err) {
                 console.error('Error editing barber:', err);
-                alert('حدث خطأ أثناء التعديل');
+                alert('حدث خطأ أثناء التعديل: ' + (err.message || err));
             }
         }
         window.editBarberName = editBarberName;
@@ -1242,13 +1307,15 @@
         document.getElementById('add-barber-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const name = document.getElementById('new-barber-name').value.trim();
+            const phone = document.getElementById('new-barber-phone').value.trim();
             const password = document.getElementById('new-barber-password').value.trim();
             if (!name || !password) return;
 
             try {
-                const { error } = await supabaseClient.from('barbers').insert([{ name, password, role: 'barber', is_active: true }]);
+                const { error } = await supabaseClient.from('barbers').insert([{ name, phone, password, role: 'barber', is_active: true }]);
                 if (error) throw error;
                 document.getElementById('new-barber-name').value = '';
+                document.getElementById('new-barber-phone').value = '';
                 document.getElementById('new-barber-password').value = '';
                 fetchBarbersData();
                 alert('تمت إضافة الموظف بنجاح');
