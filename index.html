@@ -28,6 +28,14 @@
     <style>
         html { scroll-behavior: smooth; }
         body { font-family: 'Cairo', sans-serif; }
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(84%) sepia(36%) saturate(600%) hue-rotate(5deg) brightness(105%) contrast(95%);
+            cursor: pointer;
+            opacity: 1;
+            width: 20px;
+            height: 20px;
+        }
         /* Custom sleek scrollbar for slots grid */
         #slots-grid::-webkit-scrollbar { width: 6px; }
         #slots-grid::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 9999px; }
@@ -250,6 +258,26 @@
             };
         }
 
+        function refreshServiceDropdownPrices() {
+            const serviceSelect = document.getElementById('service-select');
+            const barberId = document.getElementById('barber-select').value;
+            if (!serviceSelect) return;
+            Array.from(serviceSelect.options).forEach(opt => {
+                const serviceId = opt.getAttribute('data-id');
+                const defaultPrice = parseFloat(opt.getAttribute('data-default-price') || opt.value) || 3;
+                const svcName = opt.getAttribute('data-name') || '';
+                const customKey = `${barberId}_${serviceId}`;
+                const finalPrice = (serviceId && barberServicePrices[customKey] !== undefined)
+                    ? Number(barberServicePrices[customKey])
+                    : defaultPrice;
+                opt.value = finalPrice;
+                if (svcName) {
+                    opt.textContent = `${svcName} — ${finalPrice} ${finalPrice === 2 ? 'دينار' : 'دنانير'}`;
+                }
+            });
+            updateServicePriceUI();
+        }
+
         function updateServicePriceUI() {
             const svc = getSelectedService();
             document.getElementById('service-price-badge').textContent = `السعر: ${svc.price} ${svc.price === 2 ? 'دينار' : 'دنانير'} (${svc.name})`;
@@ -266,7 +294,7 @@
             }
         }
         document.getElementById('service-select').addEventListener('change', updateServicePriceUI);
-        document.getElementById('barber-select').addEventListener('change', updateServicePriceUI);
+        document.getElementById('barber-select').addEventListener('change', refreshServiceDropdownPrices);
 
         // Theme Toggle Pill Switch
         const themeToggleBtn = document.getElementById('theme-toggle');
@@ -414,6 +442,7 @@
                                 const opt = document.createElement('option');
                                 opt.value = svc.price;
                                 opt.setAttribute('data-id', svc.id);
+                                opt.setAttribute('data-default-price', svc.price);
                                 opt.setAttribute('data-name', svc.name);
                                 opt.textContent = `${svc.name} — ${svc.price} ${Number(svc.price) === 2 ? 'دينار' : 'دنانير'}`;
                                 serviceSelect.appendChild(opt);
@@ -427,7 +456,7 @@
                                 barberServicePrices[`${row.barber_id}_${row.service_id}`] = row.price;
                             });
                         }
-                        updateServicePriceUI();
+                        refreshServiceDropdownPrices();
                     })();
 
                     await Promise.race([fetchPromise, timeoutPromise]);

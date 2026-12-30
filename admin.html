@@ -27,6 +27,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Cairo', sans-serif; }
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(84%) sepia(36%) saturate(600%) hue-rotate(5deg) brightness(105%) contrast(95%);
+            cursor: pointer;
+            opacity: 1;
+            width: 20px;
+            height: 20px;
+        }
         /* Light mode crisp text & input readability */
         html:not(.dark) body { background-color: #F4F4F6; color: #111827; }
         html:not(.dark) header,
@@ -534,6 +542,7 @@
                         .upsert({ barber_id: selectedBarberId, service_id: id, price: val }, { onConflict: 'barber_id,service_id' });
                     if (error) throw error;
                     alert('تم حفظ السعر المخصص للموظف بنجاح!');
+                    fetchServicesData();
                 } else {
                     if (!name) {
                         alert('الرجاء إدخال اسم الخدمة');
@@ -542,6 +551,7 @@
                     const { error } = await supabaseClient.from('services').update({ name, price: val }).eq('id', id);
                     if (error) throw error;
                     alert('تم تحديث الخدمة والسعر الافتراضي بنجاح!');
+                    fetchServicesData();
                 }
             } catch (err) {
                 alert('خطأ في تحديث الخدمة: ' + (err.message || err));
@@ -894,6 +904,7 @@
             grid.innerHTML = '<div class="col-span-full text-center py-4 text-xs text-gray-400">جاري تحميل الساعات...</div>';
 
             let blockedMap = {};
+            let bookedMap = {};
             try {
                 if (supabaseClient) {
                     const { data, error } = await supabaseClient
@@ -903,31 +914,59 @@
                         .eq('block_date', blockDate);
                     if (error) throw error;
                     if (data) data.forEach(b => { blockedMap[b.block_time.substring(0, 5)] = b.id; });
+
+                    const { data: bkData } = await supabaseClient
+                        .from('bookings')
+                        .select('booking_time, customer_name, status')
+                        .eq('barber_id', barberId)
+                        .eq('booking_date', blockDate)
+                        .neq('status', 'cancelled');
+                    if (bkData) bkData.forEach(bk => { bookedMap[bk.booking_time.substring(0, 5)] = bk.customer_name || 'زبون'; });
                 }
             } catch (err) {
                 grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-red-400">خطأ في تحميل الساعات: ${err.message || err}</div>`;
                 return;
             }
 
+            function parseTimeToMins(t, fallback) {
+                if (!t) return fallback;
+                const [h, m] = t.substring(0, 5).split(':').map(Number);
+                if (isNaN(h)) return fallback;
+                return h * 60 + (m || 0);
+            }
+            const startMinutes = parseTimeToMins(currentSettings.open_time, 15 * 60);
+            let endMinutes = parseTimeToMins(currentSettings.close_time, 24 * 60);
+            if (endMinutes <= startMinutes) endMinutes = 24 * 60;
+            const duration = parseInt(currentSettings.slot_duration_minutes, 10) || 30;
+
             grid.innerHTML = '';
-            for (let m = 15 * 60; m < 24 * 60; m += 30) {
+            for (let m = startMinutes; m < endMinutes; m += duration) {
                 const hrs = Math.floor(m / 60);
                 const mins = m % 60;
                 const timeStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
                 const blockedId = blockedMap[timeStr];
+                const bookedName = bookedMap[timeStr];
+                const isPast = isBookingPast(blockDate, timeStr);
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                if (blockedId) {
+                if (isPast) {
+                    btn.disabled = true;
+                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-900 bg-red-950/40 text-red-300/70 cursor-not-allowed flex flex-col items-center justify-center gap-1';
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">منتهي</span>`;
+                } else if (bookedName) {
+                    btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-amber-500 bg-amber-600/25 text-amber-100 flex flex-col items-center justify-center gap-1 cursor-default';
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">محجوز (${bookedName})</span>`;
+                } else if (blockedId) {
                     btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-red-500 bg-red-600/25 text-red-100 hover:bg-red-600/40 transition flex flex-col items-center justify-center gap-1';
-                    btn.innerHTML = `<span>${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">مغلق (اضغط للفتح)</span>`;
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px]">مغلق (اضغط للفتح)</span>`;
                     btn.onclick = async () => {
                         await unblockSlot(blockedId);
                         renderAdminBlockSlots();
                     };
                 } else {
                     btn.className = 'min-h-[60px] py-2 px-2 rounded-xl text-xs font-bold border border-[#26262C] bg-[#0B0B0D] text-white hover:border-gold hover:bg-gold/10 transition flex flex-col items-center justify-center gap-1';
-                    btn.innerHTML = `<span>${formatTimeTo12h(timeStr)}</span><span class="text-[10px] text-gold">مفتوح (اضغط للإغلاق)</span>`;
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(timeStr)}</span><span class="text-[10px] text-gold">مفتوح (اضغط للإغلاق)</span>`;
                     btn.onclick = async () => {
                         try {
                             const { error } = await supabaseClient.from('blocked_slots').insert([{ barber_id: barberId, block_date: blockDate, block_time: timeStr, reason: 'إغلاق من الإدارة' }]);
@@ -1132,6 +1171,8 @@
             try {
                 const { error } = await supabaseClient.from('settings').update(updatePayload).eq('id', 1);
                 if (error) throw error;
+                currentSettings = { ...currentSettings, ...updatePayload };
+                renderAdminBlockSlots();
                 alert('تم حفظ الإعدادات بنجاح');
             } catch (err) {
                 console.error('Error saving settings:', err);
