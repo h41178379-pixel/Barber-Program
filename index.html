@@ -140,10 +140,10 @@
                     <label class="block text-xs font-bold text-gray-300 mb-2">اختر اليوم:</label>
                     <!-- Quick Date Selection Buttons -->
                     <div class="grid grid-cols-4 gap-2 mb-3">
-                        <button type="button" onclick="setQuickDate('today', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-gold text-darkBg border border-gold shadow-sm transition">اليوم</button>
-                        <button type="button" onclick="setQuickDate('tomorrow', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">غداً</button>
-                        <button type="button" onclick="setQuickDate('after_tomorrow', this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">بعد غد</button>
-                        <button type="button" onclick="toggleCustomDate(this)" class="quick-date-btn py-2.5 px-2 text-xs font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">تاريخ آخر</button>
+                        <button type="button" onclick="setQuickDate('today', this)" class="quick-date-btn min-h-[48px] py-2.5 px-2 text-sm sm:text-base font-bold rounded-xl bg-gold text-darkBg border border-gold shadow-sm transition">اليوم</button>
+                        <button type="button" onclick="setQuickDate('tomorrow', this)" class="quick-date-btn min-h-[48px] py-2.5 px-2 text-sm sm:text-base font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">غداً</button>
+                        <button type="button" onclick="setQuickDate('after_tomorrow', this)" class="quick-date-btn min-h-[48px] py-2.5 px-2 text-sm sm:text-base font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">بعد غد</button>
+                        <button type="button" onclick="toggleCustomDate(this)" class="quick-date-btn min-h-[48px] py-2.5 px-2 text-sm sm:text-base font-bold rounded-xl bg-[#0B0B0D] text-gray-300 border border-[#26262C] hover:border-gold transition">تاريخ آخر</button>
                     </div>
                     <!-- Custom Date Input -->
                     <input type="date" id="booking-date" dir="ltr" lang="en" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none transition hidden">
@@ -164,7 +164,7 @@
             </div>
             <p class="text-xs text-gray-400 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
             
-            <div id="slots-grid" style="-webkit-overflow-scrolling: touch;" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[300px] overflow-y-auto pr-1">
+            <div id="slots-grid" style="-webkit-overflow-scrolling: touch;" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[320px] overflow-y-auto pr-1">
                 <!-- Slots generated dynamically -->
             </div>
         </section>
