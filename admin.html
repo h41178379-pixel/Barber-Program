@@ -269,9 +269,17 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
+                                <label class="block text-xs font-semibold mb-2 text-gray-300">حالة الصالون الآن:</label>
+                                <select id="setting-is-open" class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white">
+                                    <option value="true">🟢 مفتوح الآن (يستقبل حجوزات)</option>
+                                    <option value="false">🔴 مغلق مؤقتاً (إيقاف الحجوزات الجديدة)</option>
+                                </select>
+                            </div>
+                            <div>
                                 <label class="block text-xs font-semibold mb-2 text-gray-300">مدة الموعد الواحد:</label>
                                 <select id="setting-slot-duration" class="w-full bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3 text-sm text-white dark:text-white text-gray-900">
                                     <option value="15">15 دقيقة</option>
+                                    <option value="20">20 دقيقة</option>
                                     <option value="30">30 دقيقة</option>
                                     <option value="45">45 دقيقة</option>
                                     <option value="60">60 دقيقة</option>
@@ -358,12 +366,24 @@
             if (isEmployee) switchTab('bookings');
         }
 
+        function getLocalDateString() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
         async function initAdmin() {
             applyRoleUI();
+            const today = getLocalDateString();
             const blockDateInput = document.getElementById('block-date');
-            if (blockDateInput && !blockDateInput.value) {
-                blockDateInput.value = new Date().toISOString().split('T')[0];
+            if (blockDateInput) {
+                blockDateInput.min = today;
+                if (!blockDateInput.value) blockDateInput.value = today;
             }
+            const filterDateInput = document.getElementById('filter-date');
+            if (filterDateInput) filterDateInput.min = today;
             await fetchBarbersData();
             if (currentUserRole === 'admin') {
                 await fetchSettingsData();
@@ -423,11 +443,11 @@
                     const row = document.createElement('div');
                     row.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3.5 bg-[#0B0B0D] border border-[#26262C] rounded-xl';
                     row.innerHTML = `
-                        <div class="font-bold text-sm text-white">${s.name}</div>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <input type="number" step="0.5" min="0" id="svc-price-${s.id}" value="${s.price}" class="w-28 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-xs text-white text-center focus:ring-2 focus:ring-gold focus:outline-none">
+                        <input type="text" id="svc-name-${s.id}" value="${s.name}" class="w-full sm:w-56 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-sm font-bold text-white focus:ring-2 focus:ring-gold focus:outline-none">
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <input type="number" step="0.5" min="0" id="svc-price-${s.id}" value="${s.price}" class="w-24 bg-[#141418] border border-[#26262C] rounded-xl p-2 text-xs text-white text-center focus:ring-2 focus:ring-gold focus:outline-none">
                             <span class="text-xs text-gray-400">د.أ</span>
-                            <button onclick="updateServicePrice(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition whitespace-nowrap">حفظ السعر</button>
+                            <button onclick="updateServicePrice(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-gold text-darkBg font-bold hover:bg-gold-light transition whitespace-nowrap">حفظ التعديل</button>
                             <button onclick="deleteService(${s.id})" class="px-3 py-2 text-xs rounded-xl bg-red-950/80 border border-red-600/40 text-red-200 hover:bg-red-900 transition whitespace-nowrap">حذف</button>
                         </div>
                     `;
@@ -441,17 +461,18 @@
         window.fetchServicesData = fetchServicesData;
 
         async function updateServicePrice(id) {
+            const name = document.getElementById(`svc-name-${id}`).value.trim();
             const val = parseFloat(document.getElementById(`svc-price-${id}`).value);
-            if (isNaN(val) || val < 0) {
-                alert('الرجاء إدخال سعر صحيح');
+            if (!name || isNaN(val) || val < 0) {
+                alert('الرجاء إدخال اسم وسعر صحيحين');
                 return;
             }
             try {
-                const { error } = await supabaseClient.from('services').update({ price: val }).eq('id', id);
+                const { error } = await supabaseClient.from('services').update({ name, price: val }).eq('id', id);
                 if (error) throw error;
-                alert('تم تحديث السعر بنجاح!');
+                alert('تم تحديث الخدمة والسعر بنجاح!');
             } catch (err) {
-                alert('خطأ في تحديث السعر: ' + (err.message || err));
+                alert('خطأ في تحديث الخدمة: ' + (err.message || err));
             }
         }
         window.updateServicePrice = updateServicePrice;
@@ -503,6 +524,9 @@
                         }
 
                         if (barbersList) {
+                            const lastLoginText = b.last_login
+                                ? new Date(b.last_login).toLocaleString('ar-JO', { dateStyle: 'short', timeStyle: 'short', hour12: true })
+                                : 'لم يدخل بعد';
                             const div = document.createElement('div');
                             div.className = 'flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-3.5 bg-[#0B0B0D] border border-[#26262C] rounded-xl';
                             div.innerHTML = `
@@ -512,6 +536,8 @@
                                         ${b.is_active !== false ? 'نشط' : 'معطل'}
                                     </span>
                                     <span class="text-xs text-gray-400">كلمة السر: <strong class="text-gold font-mono">${b.password || 'غير محددة'}</strong></span>
+                                    <span class="text-xs text-gray-400">آخر دخول: <strong class="text-white" dir="ltr">${lastLoginText}</strong></span>
+                                    <span class="text-xs text-gray-400">الطلبات المقبولة: <strong class="text-gold">${b.accepted_count || 0}</strong></span>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <button onclick="toggleBarberStatus(${b.id}, ${b.is_active === false})" class="px-3 py-1.5 text-xs rounded-xl bg-[#1F1F26] text-gray-300 hover:bg-[#2A2A33] transition">
@@ -561,6 +587,8 @@
                     document.getElementById('setting-close-time').value = data.close_time;
                     document.getElementById('setting-slot-duration').value = data.slot_duration_minutes;
                     document.getElementById('setting-price').value = data.default_price;
+                    const isOpenEl = document.getElementById('setting-is-open');
+                    if (isOpenEl && typeof data.is_open === 'boolean') isOpenEl.value = String(data.is_open);
                 }
             } catch (err) {
                 console.error('Error fetching settings:', err);
@@ -625,17 +653,23 @@
                         else if (b.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300">مكتمل</span>';
                         else if (b.status === 'cancelled') statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300">ملغي</span>';
 
+                        const waPhone = (b.customer_phone || '').replace(/\D/g, '').replace(/^0/, '962');
+                        const statusAr = b.status === 'confirmed' ? 'تم تأكيد' : b.status === 'cancelled' ? 'تم إلغاء' : b.status === 'completed' ? 'تم إكمال' : 'تحديث';
+                        const waMsg = encodeURIComponent(`مرحباً ${b.customer_name}، ${statusAr} حجزك في صالون عمر ليوم ${b.booking_date} الساعة ${formatTimeTo12h(b.booking_time)}.`);
+                        const waUrl = `https://wa.me/${waPhone}?text=${waMsg}`;
+
                         tr.innerHTML = `
                             <td class="p-3.5 font-bold">${b.customer_name}</td>
-                            <td class="p-3.5 font-mono text-gray-400">${b.customer_phone}</td>
+                            <td class="p-3.5 font-mono text-gray-400" dir="ltr">${b.customer_phone}</td>
                             <td class="p-3.5">${barbersMap[b.barber_id] || 'غير معروف'}</td>
-                            <td class="p-3.5">${b.booking_date} (${formatTimeTo12h(b.booking_time)})</td>
+                            <td class="p-3.5"><span dir="ltr">${b.booking_date}</span> (<span dir="ltr">${formatTimeTo12h(b.booking_time)}</span>)</td>
                             <td class="p-3.5 font-bold text-gold">${b.price} د.أ</td>
                             <td class="p-3.5">${statusBadge}</td>
                             <td class="p-3.5 text-center space-x-1 space-x-reverse">
-                                <button onclick="updateBookingStatus(${b.id}, 'confirmed')" class="px-2.5 py-1.5 bg-gold/10 border border-gold/40 text-gold rounded-lg text-[10px] hover:bg-gold/20 transition">تأكيد</button>
-                                <button onclick="updateBookingStatus(${b.id}, 'completed')" class="px-2.5 py-1.5 bg-green-950/80 border border-green-600/40 text-green-200 rounded-lg text-[10px] hover:bg-green-900 transition">إكمال</button>
-                                <button onclick="updateBookingStatus(${b.id}, 'cancelled')" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء</button>
+                                <button onclick="updateBookingStatus(${b.id}, 'confirmed', ${b.barber_id})" class="px-2.5 py-1.5 bg-gold/10 border border-gold/40 text-gold rounded-lg text-[10px] hover:bg-gold/20 transition">تأكيد</button>
+                                <button onclick="updateBookingStatus(${b.id}, 'completed', ${b.barber_id})" class="px-2.5 py-1.5 bg-green-950/80 border border-green-600/40 text-green-200 rounded-lg text-[10px] hover:bg-green-900 transition">إكمال</button>
+                                <button onclick="updateBookingStatus(${b.id}, 'cancelled', ${b.barber_id})" class="px-2.5 py-1.5 bg-red-950/80 border border-red-600/40 text-red-200 rounded-lg text-[10px] hover:bg-red-900 transition">إلغاء</button>
+                                <a href="${waUrl}" target="_blank" class="inline-block px-2.5 py-1.5 bg-emerald-700/80 border border-emerald-500/40 text-white rounded-lg text-[10px] hover:bg-emerald-600 transition">إرسال للواتس</a>
                                 <button onclick="deleteBooking(${b.id})" class="px-2.5 py-1.5 bg-[#1F1F26] border border-[#2A2A33] text-gray-300 rounded-lg text-[10px] hover:bg-[#2A2A33] transition">حذف</button>
                             </td>
                         `;
@@ -649,14 +683,21 @@
         }
         window.loadBookings = loadBookings;
 
-        async function updateBookingStatus(id, status) {
+        async function updateBookingStatus(id, status, barberId) {
             try {
                 const { error } = await supabaseClient.from('bookings').update({ status }).eq('id', id);
                 if (error) throw error;
+                if (status === 'confirmed' && barberId) {
+                    try {
+                        const { data: barRow } = await supabaseClient.from('barbers').select('accepted_count').eq('id', barberId).maybeSingle();
+                        const newCount = ((barRow && barRow.accepted_count) || 0) + 1;
+                        await supabaseClient.from('barbers').update({ accepted_count: newCount }).eq('id', barberId);
+                    } catch (_) {}
+                }
                 loadBookings();
             } catch (err) {
                 console.error('Error updating status:', err);
-                alert('حدث خطأ أثناء التحديث');
+                alert('حدث خطأ أثناء التحديث: ' + (err.message || err));
             }
         }
         window.updateBookingStatus = updateBookingStatus;
@@ -870,6 +911,9 @@
                         localStorage.setItem('omar_barber_id', currentBarberId);
                         localStorage.setItem('omar_barber_name', currentBarberName);
                         localStorage.setItem('omar_admin_logged', 'true');
+                        try {
+                            await supabaseClient.from('barbers').update({ last_login: new Date().toISOString() }).eq('id', barberMatch.id);
+                        } catch (_) {}
                         loginModal.classList.add('hidden');
                         loginModal.style.display = 'none';
                         adminContainer.classList.remove('hidden');
@@ -938,8 +982,9 @@
             const slot_duration_minutes = parseInt(document.getElementById('setting-slot-duration').value, 10);
             const default_price = parseFloat(document.getElementById('setting-price').value);
             const new_pass = document.getElementById('setting-password').value.trim();
+            const is_open = document.getElementById('setting-is-open')?.value === 'true';
 
-            const updatePayload = { open_time, close_time, slot_duration_minutes, default_price };
+            const updatePayload = { open_time, close_time, slot_duration_minutes, default_price, is_open };
             if (new_pass) updatePayload.admin_password = new_pass;
 
             try {

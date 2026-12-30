@@ -188,20 +188,15 @@
             </form>
         </section>
 
-        <!-- Section 4: My Booking / Lookup & Modify / Cancel (Bottom of the page) -->
+        <!-- Section 4: My Current Booking (Single Active Booking) -->
         <section id="my-booking-section" class="bg-[#141418] dark:bg-[#141418] border border-[#26262C] dark:border-[#26262C] rounded-2xl p-5 sm:p-8 shadow-xl scroll-mt-24">
-            <h2 class="text-base sm:text-lg font-bold mb-4 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] border-gray-100 pb-3">
-                <span>🔍</span> حجزي / تعديل أو إلغاء الموعد
+            <h2 class="text-base sm:text-lg font-bold mb-4 text-gold flex items-center gap-2 border-b border-[#26262C] dark:border-[#26262C] pb-3">
+                <span>📌</span> حجزي الحالي
             </h2>
-            <p class="text-xs text-gray-400 dark:text-gray-400 text-gray-600 mb-4">هل حجزت مسبقاً؟ أدخل رقم هاتفك للاستعلام عن موعدك، تعديله، أو إلغائه:</p>
-            
-            <div class="flex flex-col sm:flex-row gap-3 max-w-xl mb-4">
-                <input type="tel" id="lookup-phone" placeholder="أدخل رقم هاتفك (07xxxxxxxx)" class="flex-grow bg-[#0B0B0D] dark:bg-[#0B0B0D] bg-gray-50 border border-[#26262C] dark:border-[#26262C] border-gray-300 rounded-xl p-3.5 text-sm text-white dark:text-white text-gray-900 focus:ring-2 focus:ring-gold focus:outline-none">
-                <button onclick="searchMyBookings()" class="bg-gold hover:bg-gold-light text-darkBg font-bold px-6 py-3.5 rounded-xl text-xs transition whitespace-nowrap shadow-md">بحث عن الحجز</button>
-            </div>
+            <p class="text-xs text-gray-400 mb-4">يمكن لكل زبون امتلاك حجز نشط واحد فقط. يمكنك متابعة حالة طلبك أو تعديل موعده أو إلغائه من هنا:</p>
 
-            <div id="lookup-results" class="space-y-3 max-w-2xl">
-                <!-- Results rendered here -->
+            <div id="my-booking-container" class="space-y-3 max-w-2xl">
+                <p class="text-xs text-gray-400 py-2">لا يوجد لديك حجز نشط حالياً.</p>
             </div>
         </section>
 
@@ -303,7 +298,20 @@
         function getFormattedDate(daysOffset = 0) {
             const d = new Date();
             d.setDate(d.getDate() + daysOffset);
-            return d.toISOString().split('T')[0];
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function isSlotPast(dateStr, timeStr) {
+            const today = getFormattedDate(0);
+            if (dateStr < today) return true;
+            if (dateStr > today) return false;
+            const now = new Date();
+            const [h, m] = timeStr.substring(0, 5).split(':').map(Number);
+            const slotTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+            return slotTime <= now;
         }
 
         // Default to today
@@ -328,6 +336,7 @@
                 dateInput.value = getFormattedDate(2);
             }
             loadSlots();
+            loadMyCurrentBooking();
         }
         window.setQuickDate = setQuickDate;
 
@@ -354,7 +363,21 @@
                         const { data: sData } = await supabaseClient.from('settings').select('*').limit(1).single();
                         if (sData) {
                             settings = sData;
-                            document.getElementById('service-price-badge').textContent = `السعر الموحد: ${settings.default_price} دنانير`;
+                            if (sData.is_open === false) {
+                                const main = document.querySelector('main');
+                                if (main && !document.getElementById('salon-closed-banner')) {
+                                    const banner = document.createElement('div');
+                                    banner.id = 'salon-closed-banner';
+                                    banner.className = 'bg-red-950/90 border border-red-500 text-red-100 rounded-2xl p-5 text-center font-bold text-sm shadow-lg';
+                                    banner.textContent = '⚠️ الصالون مغلق مؤقتاً حالياً ولا يستقبل حجوزات جديدة. نعتذر عن الإزعاج.';
+                                    main.prepend(banner);
+                                }
+                                const submitBtn = document.getElementById('submit-btn');
+                                if (submitBtn) {
+                                    submitBtn.disabled = true;
+                                    submitBtn.textContent = 'الصالون مغلق مؤقتاً';
+                                }
+                            }
                         }
 
                         const { data: bData } = await supabaseClient.from('barbers').select('*').eq('is_active', true);
@@ -390,6 +413,7 @@
                 console.warn('Init fallback:', err);
             }
             loadSlots();
+            loadMyCurrentBooking();
         }
 
         function formatTimeTo12h(time24) {
@@ -466,7 +490,8 @@
             }
 
             slots.forEach(slot => {
-                const isUnavailable = bookedTimes.has(slot) || blockedTimes.has(slot);
+                const isPast = isSlotPast(dateVal, slot);
+                const isUnavailable = isPast || bookedTimes.has(slot) || blockedTimes.has(slot);
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -478,9 +503,9 @@
 
                 if (isUnavailable) {
                     btn.disabled = true;
-                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[11px] font-bold">غير متاح</span>`;
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(slot)}</span><span class="text-[11px] font-bold">${isPast ? 'منتهي' : 'غير متاح'}</span>`;
                 } else {
-                    btn.innerHTML = `<span>${formatTimeTo12h(slot)}</span><span class="text-[11px] text-gold font-semibold">متاح</span>`;
+                    btn.innerHTML = `<span dir="ltr">${formatTimeTo12h(slot)}</span><span class="text-[11px] text-gold font-semibold">متاح</span>`;
                     btn.addEventListener('click', () => selectSlot(slot, btn));
                 }
 
@@ -524,6 +549,17 @@
                 return;
             }
 
+            if (settings.is_open === false) {
+                alert('الصالون مغلق مؤقتاً ولا يستقبل حجوزات جديدة حالياً.');
+                return;
+            }
+
+            if (!editingBookingId && localStorage.getItem('omar_my_booking_id')) {
+                alert('لديك حجز نشط بالفعل! يمكنك تعديل أو إلغاء حجزك الحالي من قسم "حجزي الحالي" أسفل الصفحة.');
+                document.getElementById('my-booking-section').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
             const svc = getSelectedService();
             submitBtn.disabled = true;
             submitBtn.textContent = 'جاري الحفظ...';
@@ -541,10 +577,12 @@
                     }).eq('id', editingBookingId);
 
                     if (error) throw error;
+                    localStorage.setItem('omar_my_booking_id', String(editingBookingId));
+                    localStorage.setItem('omar_my_booking_phone', customerPhone);
                     alert('تم تعديل الموعد بنجاح!');
                     editingBookingId = null;
                 } else {
-                    const { error } = await supabaseClient.from('bookings').insert([
+                    const { data: inserted, error } = await supabaseClient.from('bookings').insert([
                         {
                             barber_id: barberId,
                             customer_name: customerName,
@@ -554,7 +592,7 @@
                             price: svc.price,
                             status: 'confirmed'
                         }
-                    ]);
+                    ]).select('id').single();
 
                     if (error) {
                         if (error.code === '23505' || error.message.includes('unique')) {
@@ -563,6 +601,10 @@
                             return;
                         }
                         throw error;
+                    }
+                    if (inserted && inserted.id) {
+                        localStorage.setItem('omar_my_booking_id', String(inserted.id));
+                        localStorage.setItem('omar_my_booking_phone', customerPhone);
                     }
                 }
 
@@ -581,6 +623,7 @@
                 document.getElementById('booking-form-section').classList.add('hidden');
                 selectedTime = null;
                 loadSlots();
+                loadMyCurrentBooking();
 
             } catch (err) {
                 console.error('Booking submission error:', err);
@@ -591,78 +634,84 @@
             }
         });
 
-        // Search and Manage Bookings at bottom
-        async function searchMyBookings() {
-            const phone = document.getElementById('lookup-phone').value.trim();
-            const resultsContainer = document.getElementById('lookup-results');
-            resultsContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">جاري البحث...</p>';
-
-            if (!phone) {
-                resultsContainer.innerHTML = '<p class="text-xs text-red-400 text-center py-2">الرجاء إدخال رقم الهاتف</p>';
+        // Load Single Current Booking from localStorage
+        async function loadMyCurrentBooking() {
+            const container = document.getElementById('my-booking-container');
+            if (!container) return;
+            const myId = localStorage.getItem('omar_my_booking_id');
+            if (!myId || !supabaseClient) {
+                container.innerHTML = '<p class="text-xs text-gray-400 py-2">لا يوجد لديك حجز نشط حالياً.</p>';
                 return;
             }
-
             try {
-                if (!supabaseClient) {
-                    resultsContainer.innerHTML = '<p class="text-xs text-red-400 text-center py-2">لا يوجد اتصال بقاعدة البيانات</p>';
-                    return;
-                }
-
-                const { data, error } = await supabaseClient
+                const { data: b, error } = await supabaseClient
                     .from('bookings')
                     .select('*')
-                    .eq('customer_phone', phone)
-                    .neq('status', 'cancelled')
-                    .order('booking_date', { ascending: true });
+                    .eq('id', myId)
+                    .maybeSingle();
 
                 if (error) throw error;
-
-                resultsContainer.innerHTML = '';
-                if (!data || data.length === 0) {
-                    resultsContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">لا توجد مواعيد نشطة مرتبطة برقم الهاتف هذا</p>';
+                if (!b || b.status === 'cancelled') {
+                    localStorage.removeItem('omar_my_booking_id');
+                    localStorage.removeItem('omar_my_booking_phone');
+                    container.innerHTML = '<p class="text-xs text-gray-400 py-2">لا يوجد لديك حجز نشط حالياً.</p>';
                     return;
                 }
+
+                let displayStatus = b.status;
+                if (b.status !== 'completed' && isSlotPast(b.booking_date, b.booking_time)) {
+                    displayStatus = 'missed';
+                    await supabaseClient.from('bookings').update({ status: 'missed' }).eq('id', b.id);
+                    localStorage.removeItem('omar_my_booking_id');
+                }
+
+                const statusMap = {
+                    pending: '<span class="px-2.5 py-1 rounded-full text-[10px] bg-yellow-950/80 border border-yellow-500/40 text-yellow-300">قيد الانتظار</span>',
+                    confirmed: '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gold/10 border border-gold/30 text-gold">مؤكد</span>',
+                    completed: '<span class="px-2.5 py-1 rounded-full text-[10px] bg-green-950/80 border border-green-600/40 text-green-300">مكتمل</span>',
+                    cancelled: '<span class="px-2.5 py-1 rounded-full text-[10px] bg-red-950/80 border border-red-600/40 text-red-300">ملغي</span>',
+                    missed: '<span class="px-2.5 py-1 rounded-full text-[10px] bg-gray-800 border border-gray-500/40 text-gray-300">فائت</span>'
+                };
 
                 const { data: bData } = await supabaseClient.from('barbers').select('id, name');
                 const bMap = {};
-                if (bData) bData.forEach(b => bMap[b.id] = b.name);
+                if (bData) bData.forEach(bar => bMap[bar.id] = bar.name);
 
-                data.forEach(b => {
-                    const div = document.createElement('div');
-                    div.className = 'bg-[#0B0B0D] border border-[#26262C] p-4 rounded-xl text-xs space-y-2';
-                    div.innerHTML = `
-                        <div class="flex justify-between items-center font-bold text-gold text-sm">
+                container.innerHTML = `
+                    <div class="bg-[#0B0B0D] border border-[#26262C] p-4 rounded-xl text-xs space-y-2.5">
+                        <div class="flex flex-wrap justify-between items-center gap-2 font-bold text-gold text-sm">
                             <span>${b.customer_name}</span>
-                            <span>${b.booking_date} (${formatTimeTo12h(b.booking_time)})</span>
+                            ${statusMap[displayStatus] || statusMap.confirmed}
                         </div>
+                        <p class="text-gray-300">التاريخ: <span dir="ltr">${b.booking_date}</span> | الساعة: <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span></p>
                         <p class="text-gray-300">الحلاق: ${bMap[b.barber_id] || 'غير معروف'} | السعر: ${b.price} د.أ</p>
+                        ${displayStatus === 'confirmed' || displayStatus === 'pending' ? `
                         <div class="flex gap-2.5 pt-2">
                             <button onclick="startEditBooking(${b.id}, ${b.barber_id}, '${b.booking_date}', '${b.booking_time}', '${b.customer_name}', '${b.customer_phone}')" class="flex-1 bg-gold text-darkBg py-2 rounded-xl text-center font-bold hover:bg-gold-light transition">تعديل الموعد</button>
                             <button onclick="cancelMyBooking(${b.id})" class="flex-1 bg-red-950/80 border border-red-600/40 text-red-200 py-2 rounded-xl text-center font-bold hover:bg-red-900 transition">إلغاء وحذف الحجز</button>
-                        </div>
-                    `;
-                    resultsContainer.appendChild(div);
-                });
-
+                        </div>` : ''}
+                    </div>
+                `;
             } catch (err) {
-                console.error('Lookup error:', err);
-                resultsContainer.innerHTML = `<p class="text-xs text-red-400 text-center py-2">خطأ في البحث: ${err.message || err}</p>`;
+                container.innerHTML = `<p class="text-xs text-red-400 py-2">خطأ في تحميل حجزك الحالي: ${err.message || err}</p>`;
             }
         }
-        window.searchMyBookings = searchMyBookings;
+        window.loadMyCurrentBooking = loadMyCurrentBooking;
 
         async function cancelMyBooking(bookingId) {
             if (!confirm('هل أنت متأكد من إلغاء وحذف هذا الحجز؟ سيصبح الوقت متاحاً لغيرك فوراً.')) return;
 
             try {
-                const { error } = await supabaseClient.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
+                const { error } = await supabaseClient.from('bookings').delete().eq('id', bookingId);
                 if (error) throw error;
-                alert('تم إلغاء وحذف الحجز بنجاح.');
-                searchMyBookings();
+                localStorage.removeItem('omar_my_booking_id');
+                localStorage.removeItem('omar_my_booking_phone');
+                alert('تم إلغاء وحذف الحجز بنجاح وأصبح الوقت متاحاً للجميع.');
+                loadMyCurrentBooking();
                 loadSlots();
             } catch (err) {
                 console.error('Cancel error:', err);
-                alert('حدث خطأ أثناء إلغاء الحجز');
+                alert('حدث خطأ أثناء إلغاء الحجز: ' + (err.message || err));
             }
         }
         window.cancelMyBooking = cancelMyBooking;
