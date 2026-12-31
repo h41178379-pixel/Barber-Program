@@ -586,6 +586,25 @@
         let ratingBookingInfo = null;
         let selectedRatingStars = 0;
 
+        async function hasBookingBeenRated(bookingId) {
+            if (!bookingId || !supabaseClient) return false;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('ratings')
+                    .select('id')
+                    .eq('booking_id', bookingId)
+                    .limit(1);
+                if (error) {
+                    console.warn('Rating check error:', error);
+                    return false;
+                }
+                return Array.isArray(data) && data.length > 0;
+            } catch (err) {
+                console.warn('Rating check failed:', err);
+                return false;
+            }
+        }
+
         function setRatingStars(stars) {
             selectedRatingStars = stars;
             document.querySelectorAll('#rating-stars .star-btn').forEach((btn, idx) => {
@@ -599,8 +618,13 @@
         }
         window.setRatingStars = setRatingStars;
 
-        function openRatingModal(bookingObj) {
+        async function openRatingModal(bookingObj) {
             ratingBookingInfo = bookingObj || { id: null, barber_id: null, customer_name: 'عميل', customer_phone: '' };
+            if (ratingBookingInfo.id && await hasBookingBeenRated(ratingBookingInfo.id)) {
+                alert('لقد قمت بتقييم هذا الموعد مسبقاً، شكراً لك!');
+                loadMyCurrentBooking();
+                return;
+            }
             selectedRatingStars = 0;
             document.querySelectorAll('#rating-stars .star-btn').forEach(btn => {
                 btn.classList.remove('text-gold');
@@ -608,6 +632,10 @@
             });
             document.getElementById('rating-feedback-text').value = '';
             document.getElementById('rating-feedback-wrap').classList.add('hidden');
+            const submitBtn = document.getElementById('rating-submit-btn');
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('hidden');
+            submitBtn.textContent = 'إرسال التقييم';
             document.getElementById('rating-form-view').classList.remove('hidden');
             document.getElementById('rating-thankyou-view').classList.add('hidden');
             document.getElementById('rating-subtitle').textContent = `مرحباً ${ratingBookingInfo.customer_name || ''}، يسعدنا تقييم تجربتك في صالون عمر`;
@@ -624,8 +652,12 @@
             const rateId = new URLSearchParams(window.location.search).get('rate');
             if (!rateId || !supabaseClient) return;
             try {
+                if (await hasBookingBeenRated(rateId)) {
+                    alert('لقد قمت بتقييم هذا الموعد مسبقاً، شكراً لك!');
+                    return;
+                }
                 const { data: bk } = await supabaseClient.from('bookings').select('id, barber_id, customer_name, customer_phone').eq('id', rateId).maybeSingle();
-                openRatingModal(bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' });
+                await openRatingModal(bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' });
             } catch (err) {
                 console.warn('Rating load failed:', err);
             }
@@ -639,9 +671,17 @@
             }
             const feedback_text = document.getElementById('rating-feedback-text').value.trim();
             const submitBtn = document.getElementById('rating-submit-btn');
+            if (submitBtn.disabled) return;
             submitBtn.disabled = true;
             submitBtn.textContent = 'جاري الإرسال...';
             try {
+                if (ratingBookingInfo && ratingBookingInfo.id && await hasBookingBeenRated(ratingBookingInfo.id)) {
+                    alert('لقد قمت بتقييم هذا الموعد مسبقاً، شكراً لك!');
+                    submitBtn.classList.add('hidden');
+                    closeRatingModal();
+                    loadMyCurrentBooking();
+                    return;
+                }
                 const { error } = await supabaseClient.from('ratings').insert([{
                     booking_id: ratingBookingInfo ? ratingBookingInfo.id : null,
                     barber_id: ratingBookingInfo ? ratingBookingInfo.barber_id : null,
@@ -651,17 +691,18 @@
                     feedback_text
                 }]);
                 if (error) throw error;
+                submitBtn.classList.add('hidden');
                 if (ratingBookingInfo && String(ratingBookingInfo.id) === localStorage.getItem('omar_my_booking_id')) {
                     localStorage.removeItem('omar_my_booking_id');
                     localStorage.removeItem('omar_my_booking_phone');
                 }
                 document.getElementById('rating-form-view').classList.add('hidden');
                 document.getElementById('rating-thankyou-view').classList.remove('hidden');
+                loadMyCurrentBooking();
             } catch (err) {
-                alert('حدث خطأ أثناء إرسال التقييم: ' + (err.message || err));
-            } finally {
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'إرسال التقييم';
+                alert('حدث خطأ أثناء إرسال التقييم: ' + (err.message || err));
             }
         });
 
@@ -923,6 +964,7 @@
 
                 let displayStatus = b.status;
                 const endedForRating = isBookingEndedForRating(b.booking_date, b.booking_time);
+                const alreadyRated = await hasBookingBeenRated(b.id);
                 const bookingPayload = JSON.stringify({
                     id: b.id,
                     barber_id: b.barber_id,
@@ -936,7 +978,11 @@
                         <div class="bg-red-950/60 border border-red-500/60 p-4 rounded-xl text-xs space-y-3 text-red-100">
                             <div class="font-bold text-sm text-red-300">${endedForRating ? 'انتهى موعد حلاقتك' : 'تم إلغاء/حذف الموعد لأن وقته انتهى'}</div>
                             <p>كان موعدك يوم <span dir="ltr">${b.booking_date}</span> الساعة <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span>.</p>
-                            ${endedForRating ? `<button type="button" onclick="openRatingModal(${bookingPayload})" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3 px-4 rounded-xl transition text-sm">⭐ قيّم حلاقتك الآن</button>` : ''}
+                            ${endedForRating
+                                ? (alreadyRated
+                                    ? `<p class="text-green-300 font-bold text-center py-2">لقد قمت بتقييم هذا الموعد مسبقاً، شكراً لك!</p>`
+                                    : `<button type="button" onclick="openRatingModal(${bookingPayload})" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3 px-4 rounded-xl transition text-sm">⭐ قيّم حلاقتك الآن</button>`)
+                                : ''}
                         </div>
                     `;
                     return;
@@ -964,7 +1010,9 @@
                         <p class="text-gray-300">الحلاق: ${bMap[b.barber_id] || 'غير معروف'} | السعر: ${b.price} د.أ</p>
                         ${(displayStatus === 'completed' || endedForRating) ? `
                         <div class="pt-2">
-                            <button type="button" onclick="openRatingModal(${bookingPayload})" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3 px-4 rounded-xl transition text-sm">⭐ قيّم حلاقتك الآن</button>
+                            ${alreadyRated
+                                ? `<p class="text-green-400 font-bold text-center py-2">لقد قمت بتقييم هذا الموعد مسبقاً، شكراً لك!</p>`
+                                : `<button type="button" onclick="openRatingModal(${bookingPayload})" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3 px-4 rounded-xl transition text-sm">⭐ قيّم حلاقتك الآن</button>`}
                         </div>` : ''}
                         ${displayStatus === 'confirmed' || displayStatus === 'pending' ? `
                         <div class="flex gap-2.5 pt-2">

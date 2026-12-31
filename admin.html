@@ -567,6 +567,7 @@
                             <span class="font-bold text-sm text-white">${r.customer_name || 'عميل'}</span>
                             <span class="text-gold text-base tracking-wider" dir="ltr">${starsStr}</span>
                         </div>
+                        <p class="text-gray-400">الهاتف: ${r.customer_phone ? `<a href="tel:${r.customer_phone}" dir="ltr" class="font-mono text-gold hover:underline">${r.customer_phone}</a>` : '<strong class="text-white">غير محدد</strong>'}</p>
                         <p class="text-gray-400">الحلاق: <strong class="text-white">${barbersMap[r.barber_id] || 'غير معروف'}</strong></p>
                         ${r.feedback_text ? `<p class="text-gray-300 bg-[#141418] border border-[#26262C] rounded-lg p-2.5 mt-1">${r.feedback_text}</p>` : ''}
                     `;
