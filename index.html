@@ -54,8 +54,10 @@
         html:not(.dark) label,
         html:not(.dark) #selected-summary { color: #111827; }
         html:not(.dark) input,
-        html:not(.dark) select { background-color: #F9FAFB !important; color: #111827 !important; border-color: #D1D5DB !important; }
-        html:not(.dark) input::placeholder { color: #6B7280 !important; }
+        html:not(.dark) select,
+        html:not(.dark) textarea { background-color: #F9FAFB !important; color: #111827 !important; border-color: #D1D5DB !important; }
+        html:not(.dark) input::placeholder,
+        html:not(.dark) textarea::placeholder { color: #6B7280 !important; }
         html:not(.dark) .quick-date-btn:not(.bg-gold) { background-color: #F3F4F6; color: #111827; border-color: #D1D5DB; }
         html:not(.dark) .slot-available:not(.slot-selected) { background-color: #F9FAFB; color: #111827; border-color: #D1D5DB; }
         /* Selected slot: always gold bg + bold black text */
@@ -64,10 +66,13 @@
         /* Unavailable slot: clear red */
         .slot-unavailable { background-color: rgba(220, 38, 38, 0.25) !important; border-color: #EF4444 !important; color: #FEE2E2 !important; cursor: not-allowed !important; }
         html:not(.dark) .slot-unavailable { background-color: #DC2626 !important; border-color: #B91C1C !important; color: #FFFFFF !important; }
-        /* Light mode success modal high contrast */
-        html:not(.dark) #success-modal > div { background-color: #FFFFFF !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
-        html:not(.dark) #success-modal h3 { color: #0F172A !important; }
-        html:not(.dark) #success-modal p { color: #334155 !important; }
+        /* Light mode success & rating modal high contrast */
+        html:not(.dark) #success-modal > div,
+        html:not(.dark) #rating-modal > div { background-color: #FFFFFF !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
+        html:not(.dark) #success-modal h3,
+        html:not(.dark) #rating-modal h3 { color: #0F172A !important; }
+        html:not(.dark) #success-modal p,
+        html:not(.dark) #rating-modal p { color: #334155 !important; }
         html:not(.dark) #success-details { background-color: #F1F5F9 !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
         html:not(.dark) #success-details strong { color: #334155 !important; font-weight: 600 !important; }
     </style>
@@ -185,7 +190,7 @@
                     السعر: 3 دنانير (راس فقط)
                 </span>
             </div>
-            <p class="text-xs text-gray-400 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
+            <p id="working-hours-text" class="text-xs text-gray-400 mb-5">اختر الوقت المناسب لك (من 3:00 ظهراً إلى 12:00 منتصف الليل):</p>
             
             <div id="slots-grid" style="-webkit-overflow-scrolling: touch;" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[320px] overflow-y-auto pr-1">
                 <!-- Slots generated dynamically -->
@@ -254,30 +259,45 @@
             </div>
         </div>
 
-        <!-- Rating Modal (?rate=BOOKING_ID) -->
+        <!-- Rating Modal (?rate=BOOKING_ID or from My Booking) -->
         <div id="rating-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
-            <div class="bg-[#141418] border border-[#26262C] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center">
-                <h3 class="text-xl sm:text-2xl font-black text-gold mb-2">⭐ قيّم تجربتك</h3>
-                <p id="rating-subtitle" class="text-xs text-gray-400 mb-4">يسعدنا معرفة رأيك في خدمة صالون عمر</p>
+            <div class="relative bg-[#141418] border border-[#26262C] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center">
+                <button type="button" onclick="closeRatingModal()" title="إغلاق" class="w-9 h-9 rounded-full bg-red-600 hover:bg-red-700 text-white font-black flex items-center justify-center text-sm shadow-md transition absolute top-4 left-4">✕</button>
 
-                <div id="rating-stars" class="flex justify-center gap-2 text-3xl mb-5" dir="ltr">
-                    <button type="button" onclick="setRatingStars(1)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
-                    <button type="button" onclick="setRatingStars(2)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
-                    <button type="button" onclick="setRatingStars(3)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
-                    <button type="button" onclick="setRatingStars(4)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
-                    <button type="button" onclick="setRatingStars(5)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                <div id="rating-form-view">
+                    <div class="w-16 h-16 bg-gold/10 border border-gold/30 text-gold rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner">
+                        ⭐
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-black text-gold mb-2">قيّم تجربتك</h3>
+                    <p id="rating-subtitle" class="text-xs text-gray-400 mb-4">يسعدنا معرفة رأيك في خدمة صالون عمر</p>
+
+                    <div id="rating-stars" class="flex justify-center gap-2 text-4xl mb-5" dir="ltr">
+                        <button type="button" onclick="setRatingStars(1)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                        <button type="button" onclick="setRatingStars(2)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                        <button type="button" onclick="setRatingStars(3)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                        <button type="button" onclick="setRatingStars(4)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                        <button type="button" onclick="setRatingStars(5)" class="star-btn text-gray-500 hover:text-gold transition">★</button>
+                    </div>
+
+                    <form id="rating-form" class="space-y-4 text-right">
+                        <div id="rating-feedback-wrap" class="hidden">
+                            <label id="rating-feedback-label" class="block text-xs font-bold text-gray-300 mb-2">ملاحظتك:</label>
+                            <textarea id="rating-feedback-text" rows="3" placeholder="اكتب رأيك هنا..." class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none"></textarea>
+                        </div>
+                        <button type="submit" id="rating-submit-btn" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
+                            إرسال التقييم
+                        </button>
+                    </form>
                 </div>
 
-                <form id="rating-form" class="space-y-4 text-right">
-                    <div id="rating-feedback-wrap" class="hidden">
-                        <label id="rating-feedback-label" class="block text-xs font-bold text-gray-300 mb-2">ملاحظتك:</label>
-                        <textarea id="rating-feedback-text" rows="3" placeholder="اكتب رأيك هنا..." class="w-full bg-[#0B0B0D] border border-[#26262C] rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-gold focus:outline-none"></textarea>
+                <div id="rating-thankyou-view" class="hidden py-4 space-y-4">
+                    <div class="w-16 h-16 bg-green-600/20 border border-green-500/40 text-green-400 rounded-full flex items-center justify-center text-3xl mx-auto shadow-inner">
+                        ✓
                     </div>
-                    <button type="submit" id="rating-submit-btn" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3.5 px-6 rounded-xl shadow-lg transition text-sm">
-                        إرسال التقييم
-                    </button>
-                </form>
-                <button type="button" onclick="document.getElementById('rating-modal').classList.add('hidden')" class="mt-3 text-xs text-gray-400 hover:text-white">إغلاق</button>
+                    <h3 class="text-xl sm:text-2xl font-black text-gold">شكراً على تقييمك لنا!</h3>
+                    <p class="text-xs text-gray-400">نقدّر رأيك ونسعد دائماً بخدمتك في صالون عمر.</p>
+                    <button type="button" onclick="closeRatingModal()" class="mx-auto w-12 h-12 rounded-full bg-red-600 hover:bg-red-700 text-white font-black flex items-center justify-center text-lg shadow-lg transition" title="إغلاق">✕</button>
+                </div>
             </div>
         </div>
 
@@ -465,6 +485,7 @@
                         const { data: sData } = await supabaseClient.from('settings').select('*').limit(1).single();
                         if (sData) {
                             settings = sData;
+                            updateWorkingHoursText();
                             if (isSalonClosed()) {
                                 const main = document.querySelector('main');
                                 if (main && !document.getElementById('salon-closed-banner')) {
@@ -532,7 +553,36 @@
             checkRateQueryParam();
         }
 
-        // --- 5-Star Rating System (?rate=BOOKING_ID) ---
+        function formatWorkingHoursLabel(time24) {
+            if (!time24) return '';
+            const [hStr, mStr] = time24.substring(0, 5).split(':');
+            let h = parseInt(hStr, 10);
+            const m = mStr || '00';
+            if ((h === 0 || h === 24) && m === '00') return '12:00 منتصف الليل';
+            if (h === 12) return `12:${m} ظهراً`;
+            if (h > 12 && h < 24) return `${h - 12}:${m} مساءً`;
+            if (h === 0) return `12:${m} صباحاً`;
+            return `${h}:${m} صباحاً`;
+        }
+
+        function updateWorkingHoursText() {
+            const el = document.getElementById('working-hours-text');
+            if (!el) return;
+            const openLabel = formatWorkingHoursLabel(settings.open_time || '15:00:00');
+            const closeLabel = formatWorkingHoursLabel(settings.close_time || '00:00:00');
+            el.textContent = `اختر الوقت المناسب لك (من ${openLabel} إلى ${closeLabel}):`;
+        }
+
+        function isBookingEndedForRating(dateStr, timeStr) {
+            if (!dateStr || !timeStr) return false;
+            const [y, mo, d] = dateStr.split('-').map(Number);
+            const [h, m] = timeStr.substring(0, 5).split(':').map(Number);
+            const duration = parseInt(settings.slot_duration_minutes, 10) || 30;
+            const endTime = new Date(y, (mo || 1) - 1, d || 1, h || 0, (m || 0) + duration, 0);
+            return new Date() >= endTime;
+        }
+
+        // --- 5-Star Rating System (?rate=BOOKING_ID or My Current Booking) ---
         let ratingBookingInfo = null;
         let selectedRatingStars = 0;
 
@@ -549,14 +599,33 @@
         }
         window.setRatingStars = setRatingStars;
 
+        function openRatingModal(bookingObj) {
+            ratingBookingInfo = bookingObj || { id: null, barber_id: null, customer_name: 'عميل', customer_phone: '' };
+            selectedRatingStars = 0;
+            document.querySelectorAll('#rating-stars .star-btn').forEach(btn => {
+                btn.classList.remove('text-gold');
+                btn.classList.add('text-gray-500');
+            });
+            document.getElementById('rating-feedback-text').value = '';
+            document.getElementById('rating-feedback-wrap').classList.add('hidden');
+            document.getElementById('rating-form-view').classList.remove('hidden');
+            document.getElementById('rating-thankyou-view').classList.add('hidden');
+            document.getElementById('rating-subtitle').textContent = `مرحباً ${ratingBookingInfo.customer_name || ''}، يسعدنا تقييم تجربتك في صالون عمر`;
+            document.getElementById('rating-modal').classList.remove('hidden');
+        }
+        window.openRatingModal = openRatingModal;
+
+        function closeRatingModal() {
+            document.getElementById('rating-modal').classList.add('hidden');
+        }
+        window.closeRatingModal = closeRatingModal;
+
         async function checkRateQueryParam() {
             const rateId = new URLSearchParams(window.location.search).get('rate');
             if (!rateId || !supabaseClient) return;
             try {
                 const { data: bk } = await supabaseClient.from('bookings').select('id, barber_id, customer_name, customer_phone').eq('id', rateId).maybeSingle();
-                ratingBookingInfo = bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' };
-                document.getElementById('rating-subtitle').textContent = `مرحباً ${ratingBookingInfo.customer_name || ''}، يسعدنا تقييم تجربتك في صالون عمر`;
-                document.getElementById('rating-modal').classList.remove('hidden');
+                openRatingModal(bk || { id: rateId, barber_id: null, customer_name: 'عميل', customer_phone: '' });
             } catch (err) {
                 console.warn('Rating load failed:', err);
             }
@@ -569,6 +638,9 @@
                 return;
             }
             const feedback_text = document.getElementById('rating-feedback-text').value.trim();
+            const submitBtn = document.getElementById('rating-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري الإرسال...';
             try {
                 const { error } = await supabaseClient.from('ratings').insert([{
                     booking_id: ratingBookingInfo ? ratingBookingInfo.id : null,
@@ -579,10 +651,17 @@
                     feedback_text
                 }]);
                 if (error) throw error;
-                alert('شكراً لك! تم إرسال تقييمك بنجاح.');
-                document.getElementById('rating-modal').classList.add('hidden');
+                if (ratingBookingInfo && String(ratingBookingInfo.id) === localStorage.getItem('omar_my_booking_id')) {
+                    localStorage.removeItem('omar_my_booking_id');
+                    localStorage.removeItem('omar_my_booking_phone');
+                }
+                document.getElementById('rating-form-view').classList.add('hidden');
+                document.getElementById('rating-thankyou-view').classList.remove('hidden');
             } catch (err) {
                 alert('حدث خطأ أثناء إرسال التقييم: ' + (err.message || err));
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'إرسال التقييم';
             }
         });
 
@@ -843,13 +922,21 @@
                 }
 
                 let displayStatus = b.status;
+                const endedForRating = isBookingEndedForRating(b.booking_date, b.booking_time);
+                const bookingPayload = JSON.stringify({
+                    id: b.id,
+                    barber_id: b.barber_id,
+                    customer_name: b.customer_name || '',
+                    customer_phone: b.customer_phone || ''
+                }).replace(/"/g, '&quot;');
+
                 if (b.status !== 'completed' && isSlotPast(b.booking_date, b.booking_time)) {
                     displayStatus = 'missed';
-                    localStorage.removeItem('omar_my_booking_id');
                     container.innerHTML = `
-                        <div class="bg-red-950/60 border border-red-500/60 p-4 rounded-xl text-xs space-y-2 text-red-100">
-                            <div class="font-bold text-sm text-red-300">تم إلغاء/حذف الموعد لأن وقته انتهى</div>
+                        <div class="bg-red-950/60 border border-red-500/60 p-4 rounded-xl text-xs space-y-3 text-red-100">
+                            <div class="font-bold text-sm text-red-300">${endedForRating ? 'انتهى موعد حلاقتك' : 'تم إلغاء/حذف الموعد لأن وقته انتهى'}</div>
                             <p>كان موعدك يوم <span dir="ltr">${b.booking_date}</span> الساعة <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span>.</p>
+                            ${endedForRating ? `<button type="button" onclick="openRatingModal(${bookingPayload})" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3 px-4 rounded-xl transition text-sm">⭐ قيّم حلاقتك الآن</button>` : ''}
                         </div>
                     `;
                     return;
@@ -875,6 +962,10 @@
                         </div>
                         <p class="text-gray-300">التاريخ: <span dir="ltr">${b.booking_date}</span> | الساعة: <span dir="ltr">${formatTimeTo12h(b.booking_time)}</span></p>
                         <p class="text-gray-300">الحلاق: ${bMap[b.barber_id] || 'غير معروف'} | السعر: ${b.price} د.أ</p>
+                        ${(displayStatus === 'completed' || endedForRating) ? `
+                        <div class="pt-2">
+                            <button type="button" onclick="openRatingModal(${bookingPayload})" class="w-full bg-gold hover:bg-gold-light text-darkBg font-black py-3 px-4 rounded-xl transition text-sm">⭐ قيّم حلاقتك الآن</button>
+                        </div>` : ''}
                         ${displayStatus === 'confirmed' || displayStatus === 'pending' ? `
                         <div class="flex gap-2.5 pt-2">
                             <button onclick="startEditBooking(${b.id}, ${b.barber_id}, '${b.booking_date}', '${b.booking_time}', '${b.customer_name}', '${b.customer_phone}')" class="flex-1 bg-gold text-darkBg py-2 rounded-xl text-center font-bold hover:bg-gold-light transition">تعديل الموعد</button>
